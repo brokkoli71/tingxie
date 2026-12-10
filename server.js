@@ -147,8 +147,11 @@ function strOk(v, max, allowEmpty = false) {
 }
 function onlyKeys(obj, keys) { return Object.keys(obj).every((k) => keys.includes(k)); }
 function validateVocab(data) {
-  if (!isObj(data) || !onlyKeys(data, ['sources', 'lists', 'words'])) {
-    return 'expected {sources, lists, words}';
+  if (!isObj(data) || !onlyKeys(data, ['sources', 'mode', 'lists', 'words'])) {
+    return 'expected {sources, mode, lists, words}';
+  }
+  if (data.mode !== undefined && (typeof data.mode !== 'string' || !/^[a-z0-9]{1,16}$/.test(data.mode))) {
+    return 'bad mode';
   }
   const { sources = [], lists = [], words = {} } = data;
   if (!Array.isArray(sources) || sources.length > VOCAB_LIMITS.sources

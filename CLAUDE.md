@@ -68,7 +68,7 @@ API (`server.js`, deliberately this small):
 ```
 GET  /api/progress   -> { "<itemId>": {box, next, seen, correct}, ... }
 PUT  /api/progress   <- same shape, overwrites (last-write-wins per user)
-GET  /api/vocab      -> { sources: [...], lists: [...], words: {...} }  (see below)
+GET  /api/vocab      -> { sources: [...], mode, lists: [...], words: {...} }  (see below)
 PUT  /api/vocab      <- same shape, strictly validated (validateVocab)
 GET  /api/dictionary -> { words: [{hanzi, pinyin, meaning}] }  (other users' own words, read-only)
 GET  /api/health     -> {"ok":true}
@@ -160,6 +160,7 @@ dependency-free.
 
 // vocab (per user, /api/vocab): the learner's own lists
 { sources: ['hsk1', 'l…'],                 // enabled deck sources; unset = hsk2, hsk3, sent
+  mode: 'listen',                           // the one exercise mode; unset = listen
   lists: [{ id: 'l…', name: 'Lektion 3', created: <ms>, items: ['h05', 'u…'] }],
   words: { 'u…': { hanzi, pinyin, meaning } } }   // own words; bank words keep bank ids
 
@@ -200,10 +201,8 @@ The login email (`/cdn-cgi/access/get-identity`, answered by Cloudflare
 Access itself, no server code) sits right-aligned in the box-stamp row of the
 details panel, so it costs no vertical space; empty locally/on the LAN.
 The breakdown replaces the example sentence on these cards so they still fit
-a phone screen. `zeichen` is **off by default** (`DEFAULT_MODES`): switching it
-on silently would add ~140–220 cards to an existing deck. `py2de` (reading
-pinyin and translating it) is off by default for the same reason; it skips
-items without pinyin (own words not filled in yet), see `modeApplies()`.
+a phone screen. `py2de` (reading pinyin and translating it) skips items
+without pinyin (own words not filled in yet), see `modeApplies()`.
 
 On every other card, the revealed hanzi are tappable (faint dotted underline):
 a tap opens that character's breakdown inline with a small looping stroke
@@ -219,20 +218,24 @@ pedagogical rather than technical:
 - **`de2hz` is not offered for sentences** — writing a whole sentence in hanzi
   from a German prompt is a translation exercise well beyond HSK2/3.
 
-The deck is no longer fixed: it is the enabled *sources* × enabled modes.
+The deck is the enabled *sources* × the **one** chosen mode.
 Sources (`SOURCE_CHIPS`, chips in the details panel, synced per user in
 `vocab.sources`): `hsk1`/`hsk2`/`hsk3` (bank words by level), `sent` (the
-sentence cards), and each user list. Default `hsk2, hsk3, sent` with the three
-original modes = 78×3 + 20×2 = **274**, exactly the deck from before. Anything
+sentence cards), and each user list. Default `hsk2, hsk3, sent` × Hören =
+78 + 20 = 98 cards. Anything
 that walks (item × mode) goes through `deckCards()` — queue building, stats,
 and the "keep practising" path all do — which applies `modeApplies()`.
 
 Audio is available in *every* mode by design — in `de2hz` it's a pronunciation
-hint, and whether to use it is the learner's call. Sessions **mix** modes
-rather than blocking by type; chips in the details panel toggle modes on/off
-(stored per-device in `localStorage`, not in synced progress). Both modes and
-sources may be switched off entirely: an empty selection is stored as `[]`
-and kept (only an *unset* selection gets the defaults). The card then shows
+hint, and whether to use it is the learner's call. **One mode at a time**:
+the mode chips are radio buttons (simpler UI; a session is one kind of task).
+The choice is synced per user as `vocab.mode` (`applyMode()`; unset = Hören,
+or the first entry of the old per-device `tingxie-modes` list, which is only
+read for that). `enabledModes` stays an array of one so the deck code is
+unchanged. Sources are multi-select and may be switched off entirely: an
+empty selection is stored as `[]` and kept (only an *unset* selection gets
+the defaults). "bearbeiten" opens the selected list (newest of several), else
+the newest. The card then shows
 `renderEmptyDeck()` — 空, which half is missing or why the combination is
 empty (e.g. Sätze × Zeichen), and the one fixing action ("Auswahl öffnen",
 or "Wörter hinzufügen" for an empty own list). `NEW_PER_SESSION`
@@ -321,7 +324,7 @@ Two deliberate constraints:
 
 - **Examples are not cards.** They're context, not drill material; making them
   drillable would double the deck and re-introduce exactly the difficulty
-  ceiling that the sentence rewrite removed. Deck size stays 274.
+  ceiling that the sentence rewrite removed.
 - **The frame around the new word is HSK1.** The point is that the target word
   is the only unknown in the sentence, so the usage reads off immediately.
   When adding vocab, add its example in the same spirit — short, concrete, and

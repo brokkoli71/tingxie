@@ -1547,29 +1547,27 @@ const MODES = [
 ];
 const MODE_IDS = MODES.map(m => m.id);
 const MODES_KEY = 'tingxie-modes';
-// Zeichen and Lautschrift are opt-in: switching them on by default would
-// drop a pile of new cards into every existing deck on the next load.
-const DEFAULT_MODES = ['listen', 'de2hz', 'hz2de'];
+// Hören until chosen otherwise.
+const DEFAULT_MODES = ['listen'];
 // Cap on unseen cards per session. Without it the first session would
 // introduce every card in the deck at once.
 const NEW_PER_SESSION = 12;
 
 let enabledModes = DEFAULT_MODES.slice();
 
-function loadModes(){
-  try{
-    const raw = localStorage.getItem(MODES_KEY);
-    if(raw){
-      // An empty list is a real choice ("nothing right now") and is kept;
-      // only a list that had entries but none valid any more falls back.
-      const parsed = JSON.parse(raw);
-      const list = Array.isArray(parsed) ? parsed.filter(m => MODE_IDS.includes(m)) : [];
-      if(Array.isArray(parsed) && (list.length || !parsed.length)) enabledModes = list;
-    }
-  }catch(e){}
-}
-function saveModes(){
-  try{ localStorage.setItem(MODES_KEY, JSON.stringify(enabledModes)); }catch(e){}
+// One exercise mode at a time, synced per user as vocab.mode (like the word
+// sources). enabledModes stays an array so the deck code needn't care.
+// Before the mode was synced it lived per device in localStorage as a list;
+// its first entry seeds the choice until one is made.
+function applyMode(){
+  let mode = MODE_IDS.includes(vocab.mode) ? vocab.mode : null;
+  if(!mode){
+    try{
+      const parsed = JSON.parse(localStorage.getItem(MODES_KEY) || 'null');
+      if(Array.isArray(parsed)) mode = parsed.find(m => MODE_IDS.includes(m)) || null;
+    }catch(e){}
+  }
+  enabledModes = [mode || DEFAULT_MODES[0]];
 }
 function modeInfo(id){ return MODES.find(m => m.id === id) || MODES[0]; }
 
@@ -1657,14 +1655,17 @@ async function loadVocab(){
   }catch(e){}
   vocab = {
     sources: Array.isArray(v.sources) ? v.sources : null,
+    mode: typeof v.mode === 'string' ? v.mode : null,
     lists: Array.isArray(v.lists) ? v.lists : [],
     words: v.words && typeof v.words === 'object' ? v.words : {},
   };
   rebuildIndex();
+  applyMode();
 }
 function saveVocab(){
   const out = { lists: vocab.lists, words: vocab.words };
   if(vocab.sources) out.sources = vocab.sources;
+  if(vocab.mode) out.mode = vocab.mode;
   Storage.set(VOCAB_KEY, JSON.stringify(out));
 }
 
@@ -2058,19 +2059,22 @@ function renderModeChips(){
   const el = document.getElementById('modeChips');
   if(!el) return;
   el.innerHTML = '';
+  // Radio, not toggles: one mode at a time keeps a session one kind of task.
   for(const m of MODES){
     const on = enabledModes.includes(m.id);
     el.appendChild(chipButton(m.chip, on, () => {
-      const next = on ? enabledModes.filter(x => x !== m.id) : enabledModes.concat([m.id]);
-      enabledModes = MODE_IDS.filter(x => next.includes(x)); // keep canonical order
-      saveModes();
+      if(on) return;
+      enabledModes = [m.id];
+      vocab.mode = m.id;
+      saveVocab();
       afterDeckChange();
     }));
   }
 }
 
 // Sources: the bank's levels, sentence cards, then one chip per own list.
-// "＋ Liste" starts a new list and opens it; "bearbeiten" opens the newest.
+// "＋ Liste" starts a new list and opens it; "bearbeiten" opens the selected
+// one (the newest of them if several), or the newest list if none is.
 function renderSourceChips(){
   const el = document.getElementById('sourceChips');
   if(!el) return;
@@ -2096,8 +2100,8 @@ function renderSourceChips(){
   }, 'add'));
   if(vocab.lists.length){
     el.appendChild(chipButton('bearbeiten', null, () => {
-      const newest = listsByAge().pop();
-      openEditor(newest.id);
+      const l = newestActiveList() || listsByAge().pop();
+      openEditor(l.id);
     }, 'add'));
   }
 }
@@ -2160,8 +2164,8 @@ function renderEmptyDeck(cardEl){
     } else {
       title = 'Diese Auswahl ergibt keine Karten.';
       text = sources.every(x => x === 'sent')
-        ? 'Sätze gibt es nur zum Hören und Lesen — nicht zum Schreiben oder als Zeichen.'
-        : 'Wähl eine weitere Übungsart oder andere Wörter.';
+        ? 'Sätze gibt es nur zum Hören, Lesen und als Lautschrift — nicht zum Schreiben oder als Zeichen.'
+        : 'Wähl eine andere Übungsart oder andere Wörter.';
     }
   }
   if(!action && !detailsOpen){
@@ -3521,7 +3525,6 @@ document.getElementById('detailsBtn').onclick = () => {
 };
 
 (async function init(){
-  loadModes();
   let open = false;
   try{ open = localStorage.getItem(DETAILS_KEY) === '1'; }catch(e){}
   setDetails(open);
