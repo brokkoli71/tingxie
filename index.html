@@ -2174,11 +2174,17 @@ function renderEmptyDeck(cardEl){
   undoOrder = [];
 }
 
+const EDITING_KEY = 'tingxie-editing';
 function render(){
   stopWriters();
   renderStats();
   renderSourceChips();
   renderModeChips();
+  // Remember an open editor for this tab, so a reload lands back in it.
+  try{
+    if(editing) sessionStorage.setItem(EDITING_KEY, editing);
+    else sessionStorage.removeItem(EDITING_KEY);
+  }catch(e){}
   if(editing){ renderEditor(); return; }
   const cardEl = document.getElementById('card');
   const card = currentCard();
@@ -3517,6 +3523,10 @@ document.getElementById('detailsBtn').onclick = () => {
   loadWhoami();
   await Promise.all([loadProgress(), loadVocab()]);
   buildQueue();
+  try{
+    const id = sessionStorage.getItem(EDITING_KEY);
+    if(id && vocab.lists.some(l => l.id === id)){ editing = id; loadSharedWords(); }
+  }catch(e){}
   render();
 })();
 </script>

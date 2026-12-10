@@ -297,7 +297,8 @@ opens the editor in place of the card; "bearbeiten" opens the newest.
 - **Nothing gets lost** on reload or server restart: edits flush on
   `pagehide`/`visibilitychange`, a half-typed line is kept per device and
   list (`tingxie-draft` in localStorage), and see `Storage` for unsynced
-  saves.
+  saves. A reload with the editor open reopens it (`tingxie-editing` in
+  sessionStorage — per tab, so a fresh start still lands on practice).
 
 A word that exists in the bank keeps the **bank id**, so it shares one
 progress history instead of being learned twice; an own word in several lists
