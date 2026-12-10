@@ -3090,45 +3090,33 @@ function addRows(list, rows){
   saveVocab();
 }
 
-// The box takes finished lines only: Enter (or a newline on the phone) sends
-// the line above it to the list; a paste goes in whole, since OCR tables put
-// hanzi, pinyin and German on separate lines. A pure-pinyin line takes its
-// first hint — it can't become a word otherwise — and stays put if there is
-// none, so it can be fixed.
-function takeLines(e){
-  const ta = e.target;
-  const list = vocab.lists.find(l => l.id === editing);
-  if(!list) return;
-  const pasted = e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop';
-  const v = ta.value;
-  if(!pasted && !v.includes('\n')){ updateHints(); return; }
-  let done = v, rest = '';
-  if(!pasted){
-    const cut = v.lastIndexOf('\n');
-    done = v.slice(0, cut);
-    rest = v.slice(cut + 1);
-  }
+// Enter is just a new line; "＋ hinzufügen" (and leaving the list) takes the
+// whole box. Parsed as one text, since OCR tables put hanzi, pinyin and German
+// on separate lines. A box of pinyin only ("nihao") takes each line's first
+// hint — it can't become a word otherwise — and keeps lines without one, so
+// they can be fixed.
+function takeBox(list){
+  const ta = document.getElementById('edPaste');
+  if(!ta || !ta.value.trim()) return;
+  const lines = ta.value.split('\n').map(cleanLine).filter(Boolean);
   const rows = [];
   const keep = [];
-  if(pasted) rows.push(...parsePaste(done));
-  else for(const raw of done.split('\n')){
-    const line = cleanLine(raw);
-    if(!line) continue;
-    if(HANZI_RUN.test(line)){ rows.push(...parsePaste(line)); continue; }
-    const first = PURE_PINYIN.test(line) && hintsForLine(line)[0];
-    if(first) rows.push(hintRow(first));
-    else keep.push(raw);
-  }
+  if(lines.every(l => !HANZI_RUN.test(l) && PURE_PINYIN.test(l))){
+    for(const line of lines){
+      const first = hintsForLine(line)[0];
+      if(first) rows.push(hintRow(first));
+      else keep.push(line);
+    }
+  }else rows.push(...parsePaste(ta.value));
   addRows(list, rows);
-  ta.value = keep.concat(rest ? [rest] : []).join('\n');
-  renderWords(list);
-  updateHints();
+  ta.value = keep.join('\n');
+  saveDraft();
 }
 
 // Whatever is still in the box when leaving the list goes in as well.
 function flushPending(list){
+  takeBox(list);
   const ta = document.getElementById('edPaste');
-  if(ta && ta.value.trim()) addRows(list, parsePaste(ta.value));
   if(ta) ta.value = '';
   saveDraft();
 }
@@ -3267,11 +3255,12 @@ function renderEditor(){
     <div class="grid-label" id="edCount"></div>
     <ul class="ed-words" id="edWords"></ul>
 
-    <div class="grid-label">Neues Wort — eintippen und Enter, z. B. „你好 ni3 hao3 Hallo“ oder nur „nihao“. Text aus einem Foto der Vokabelliste einfügen geht auch.</div>
+    <div class="grid-label">Neue Wörter — eins pro Zeile, z. B. „你好 ni3 hao3 Hallo“ oder nur „nihao“. Text aus einem Foto der Vokabelliste einfügen geht auch.</div>
     <textarea class="grid-paper ed-paste" id="edPaste" rows="2"
       autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
       placeholder="你好 nǐ hǎo Hallo"></textarea>
     <ul class="ed-words ed-hints" id="edHints" aria-label="Schon bekannt"></ul>
+    <div class="write-bar"><button class="write-tool" id="edAddBox">＋ hinzufügen</button></div>
 
     <div class="ed-foot">
       <button class="write-tool ed-danger" id="edDelete">Liste löschen</button>
@@ -3283,7 +3272,12 @@ function renderEditor(){
   const pasteEl = document.getElementById('edPaste');
   pasteEl.value = draft;
   pasteEl.dataset.list = list.id;
-  pasteEl.oninput = (e) => { takeLines(e); saveDraft(); };
+  pasteEl.oninput = () => { updateHints(); saveDraft(); };
+  document.getElementById('edAddBox').onclick = () => {
+    takeBox(list);
+    renderWords(list);
+    updateHints();
+  };
   // keyup/click catch caret moves that change the line without an input.
   pasteEl.onkeyup = pasteEl.onclick = updateHints;
   document.getElementById('edHints').onclick = (e) => {

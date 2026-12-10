@@ -256,16 +256,15 @@ opens the editor in place of the card; "bearbeiten" opens the newest.
 **No confirm steps, everything saves itself** — no "prüfen", no preview, no
 "übernehmen":
 
-- **Adding.** One box below the list. A typed line goes into the list on Enter
-  (`takeLines()`); a paste goes in whole. Parsing is `parsePaste()`: one word
-  per line, hanzi + pinyin (tone marks, tone numbers → marks, or toneless) +
-  German, and also OCR-style tables where hanzi, pinyin and German land on
-  consecutive lines — which is why a paste is never split line by line.
+- **Adding.** One box below the list; Enter is only a new line. "＋
+  hinzufügen" takes the whole box (`takeBox()`), and so do "Fertig" and
+  switching lists (`flushPending()`), so the last word typed isn't lost.
+  Parsing is `parsePaste()` over the whole text: one word per line, hanzi +
+  pinyin (tone marks, tone numbers → marks, or toneless) + German, and also
+  OCR-style tables where hanzi, pinyin and German land on consecutive lines.
   Pinyin vs. German is decided by syllable count (`PINYIN_SYLLABLES`)
-  matching the character count, falling back to tone-marked tokens. A
-  pure-pinyin line takes its first hint on Enter, or stays in the box if
-  there is none. "Fertig" and switching lists add whatever is still in the
-  box (`flushPending()`), so the last word typed isn't lost.
+  matching the character count, falling back to tone-marked tokens. A box of
+  pure pinyin takes each line's first hint; lines without one stay in the box.
 - **Hints while typing.** The line under the caret is looked up live
   (`hintsFor()`: hanzi prefix, or toneless pinyin prefix for typing without
   a Chinese keyboard) against bank words, own words and other users' words;
