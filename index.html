@@ -1422,7 +1422,130 @@ const CHARS = {
   "点":{"py": "diǎn", "de": "Punkt; Uhr; ein bisschen", "kind": "Laut-Sinn-Zeichen", "parts": [["灬", "Rest von 黑 schwarz"], ["占", "Lautteil", "zhàn"]], "story": "Langzeichen 點: 黑 „schwarz“ + 占 zhàn für den Klang – ein schwarzer Fleck, ein Punkt. Die Kurzform behält von 黑 nur die vier Punkte unten; Feuer 火 ist hier nicht gemeint. Daher auch 三点 „drei Uhr“ und 一点 „ein bisschen“."},
   "冖":{"py": "mì", "de": "Decke, bedecken", "kind": "Bildzeichen", "story": "Ein Tuch, das von oben über etwas gelegt ist. Als Bestandteil oben im Zeichen: 写, 军. Ohne den Punkt darauf – mit Punkt ist es 宀 „Dach“."},
   "口":{"py": "kǒu", "de": "Mund; Öffnung", "kind": "Bildzeichen", "story": "Ein offener Mund. Als Bestandteil steht 口 für alles, was der Mund tut – 吃 essen, 喝 trinken, 叫 rufen – und für gesprochene Laute wie die Fragepartikel 吗. Auch Zählwort für Familienmitglieder: 三口人 „drei Personen“."},
-  "马":{"py": "mǎ", "de": "Pferd", "kind": "Bildzeichen", "story": "Ein Pferd von der Seite, aufgerichtet: Kopf mit Mähne oben, Beine und Schweif unten – im Langzeichen 馬 noch gut zu sehen, 马 ist dessen Kurzform. Als Lautteil sehr häufig: 妈 mā, 吗 ma, 骂 mà, 码 mǎ."}
+  "马":{"py": "mǎ", "de": "Pferd", "kind": "Bildzeichen", "story": "Ein Pferd von der Seite, aufgerichtet: Kopf mit Mähne oben, Beine und Schweif unten – im Langzeichen 馬 noch gut zu sehen, 马 ist dessen Kurzform. Als Lautteil sehr häufig: 妈 mā, 吗 ma, 骂 mà, 码 mǎ."},
+  "木":{"py": "mù", "de": "Baum, Holz", "kind": "Bildzeichen", "story": "Ein Baum: Stamm, Äste oben, Wurzeln unten. Als Bestandteil (meist links) für Bäume und Holzdinge: 林, 桌, 椅."},
+  "土":{"py": "tǔ", "de": "Erde", "kind": "Bildzeichen", "story": "Ein Erdklumpen auf dem Boden 一. Als Bestandteil für Boden, Orte und Gebautes: 地, 在, 场."},
+  "虫":{"py": "chóng", "de": "Insekt, Wurm", "kind": "Bildzeichen", "story": "Ursprünglich eine Schlange mit großem Kopf. Als Bestandteil für Insekten und Kriechtiere: 蛇, 蚊, 蛋."},
+  "言":{"py": "yán", "de": "Sprache, sprechen", "story": "Ein Mund 口, aus dem etwas hervorkommt; was die Striche darüber genau zeigen, ist umstritten. Als Bestandteil (links vereinfacht zu 讠) für alles Gesagte: 说, 话, 语."},
+  "火":{"py": "huǒ", "de": "Feuer", "kind": "Bildzeichen", "story": "Lodernde Flammen. Unten im Zeichen oft als vier Punkte 灬: 热, 照."},
+  "石":{"py": "shí", "de": "Stein", "kind": "Bildzeichen", "parts": [["厂", "Felsüberhang"], ["口", "Stein"]], "story": "Ein Steinbrocken 口 unter einem Felsüberhang 厂. Als Bestandteil für Steine und Hartes: 破, 码, 碗."},
+  "山":{"py": "shān", "de": "Berg", "kind": "Bildzeichen", "story": "Drei Berggipfel. Als Bestandteil für Berge: 岛, 岩."},
+  "目":{"py": "mù", "de": "Auge", "kind": "Bildzeichen", "story": "Ein Auge, hochkant gestellt – die Pupille in der Mitte. Als Bestandteil fürs Sehen: 看, 睡, 眼."},
+  "鱼":{"py": "yú", "de": "Fisch", "kind": "Bildzeichen", "story": "Ein Fisch: Kopf oben, Schuppen in der Mitte, Schwanzflosse unten (im Langzeichen 魚 noch als vier Punkte). Als Bestandteil für Fische: 鲜."},
+  "鸟":{"py": "niǎo", "de": "Vogel", "kind": "Bildzeichen", "story": "Ein Vogel von der Seite – Kopf mit Auge, Körper, Schwanz; Kurzform von 鳥. Als Bestandteil für Vögel: 鸡, 鸭."},
+  "禾":{"py": "hé", "de": "Getreide", "kind": "Bildzeichen", "story": "Eine Getreidepflanze mit hängender Ähre. Als Bestandteil für Getreide und Ernte: 秋, 种; in 和 für den Klang."},
+  "贝":{"py": "bèi", "de": "Muschel", "kind": "Bildzeichen", "story": "Eine Kaurimuschel – früher Geld; Kurzform von 貝. Daher als Bestandteil für Geld und Wert: 贵, 货, 费."},
+  "宀":{"py": "mián", "de": "Dach", "kind": "Bildzeichen", "story": "Ein Haus mit Dach, von der Seite. Oben im Zeichen für Haus und Wohnen: 家, 室, 安. Ohne den Punkt ist es 冖 „Decke“."},
+  "酉":{"py": "yǒu", "de": "Weinkrug", "kind": "Bildzeichen", "story": "Ein bauchiger Krug für Wein. Als Bestandteil für Gegorenes: 酒, 醋, 醉."},
+  "隹":{"py": "zhuī", "de": "Vogel", "kind": "Bildzeichen", "story": "Ein Vogel. Steckt in 集 (Vögel 隹 auf einem Baum 木 – sich sammeln), 难, 准; in 谁 für den Klang."},
+  "广":{"py": "guǎng", "de": "weit, breit", "kind": "Bildzeichen", "story": "Ursprünglich ein Gebäude mit offener Seite, ein Schuppen. Als Bestandteil für Gebäude: 店, 床, 座. Als Wort „weit“ – Kurzform von 廣."},
+  "力":{"py": "lì", "de": "Kraft", "kind": "Bildzeichen", "story": "Ursprünglich ein Grabstock oder Pflug für die Feldarbeit – daher „Kraft“. In 男: Kraft 力 auf dem Feld 田."},
+  "田":{"py": "tián", "de": "Feld", "kind": "Bildzeichen", "story": "Ein Feld, durch Wege oder Dämme in vier Stücke geteilt. In 男, 界, 画."},
+  "巾":{"py": "jīn", "de": "Tuch", "kind": "Bildzeichen", "story": "Ein herabhängendes Tuch. Als Bestandteil für Stoffe: 布, 帽, 带."},
+  "穴":{"py": "xué", "de": "Höhle", "kind": "Bildzeichen", "story": "Ein Höhleneingang mit Dach darüber. Oben im Zeichen für Löcher und Hohlräume: 空, 穿, 窗."},
+  "又":{"py": "yòu", "de": "wieder", "kind": "Bildzeichen", "story": "Ursprünglich eine rechte Hand. Als Bestandteil oft „Hand“: 友 (zwei Hände – Freunde), 取 (die Hand greift ans Ohr 耳). Als Wort heute „wieder“."},
+  "门":{"py": "mén", "de": "Tür", "kind": "Bildzeichen", "story": "Eine zweiflügelige Tür – im Langzeichen 門 noch gut zu sehen. Als Bestandteil: 间, 闻; in 问 und 们 für den Klang."},
+  "羊":{"py": "yáng", "de": "Schaf", "kind": "Bildzeichen", "story": "Ein Schafkopf von vorn mit zwei Hörnern. Als Klang in 洋 yáng, 样 yàng."},
+  "耳":{"py": "ěr", "de": "Ohr", "kind": "Bildzeichen", "story": "Ein Ohr. Als Bestandteil fürs Hören: 聊, 聪, 取."},
+  "页":{"py": "yè", "de": "Seite, Blatt", "kind": "Bildzeichen", "story": "Ursprünglich ein Kopf über einem Körper – Kurzform von 頁. Daher als Bestandteil für Kopf und Gesicht: 题, 顶, 颜. Als Wort heute „Seite“."},
+  "囗":{"py": "wéi", "de": "Umschließung", "kind": "Symbol", "story": "Ein Umriss, der etwas einschließt – größer als 口 „Mund“. In 国, 园, 图; in 围 für den Klang."},
+  "欠":{"py": "qiàn", "de": "schulden; gähnen", "kind": "Bildzeichen", "story": "Ein Mensch mit weit offenem Mund – gähnend. Als Bestandteil für Atmen und Singen: 吹, 歌, 欢."},
+  "牛":{"py": "niú", "de": "Rind", "kind": "Bildzeichen", "story": "Ein Rinderkopf von vorn mit zwei Hörnern. Links im Zeichen als 牜: 物, 特."},
+  "皿":{"py": "mǐn", "de": "Schale", "kind": "Bildzeichen", "story": "Eine Schale mit Fuß. Unten im Zeichen für Gefäße: 盘, 盒, 盐."},
+  "工":{"py": "gōng", "de": "Arbeit", "kind": "Bildzeichen", "story": "Ein Werkzeug – vermutlich ein Lineal oder ein Stampfer. Als Klang häufig: 红 hóng, 江 jiāng, 空 kōng."},
+  "舟":{"py": "zhōu", "de": "Boot", "kind": "Bildzeichen", "story": "Ein Boot. Als Bestandteil für Schiffe: 船, 航, 般."},
+  "寸":{"py": "cùn", "de": "Daumenbreite", "kind": "Symbol", "story": "Eine Hand mit einem Strich am Handgelenk – die Stelle eine Daumenbreite (ein cùn) unter dem Handballen. Als Bestandteil oft „Hand“: 对, 封, 射."},
+  "弓":{"py": "gōng", "de": "Bogen", "kind": "Bildzeichen", "story": "Ein Bogen zum Schießen. In 张 (den Bogen spannen), 弟, 强."},
+  "方":{"py": "fāng", "de": "viereckig; Richtung", "story": "Herkunft umstritten. Bedeutet „viereckig, Seite, Richtung“ (地方, 东方). Als Klang sehr häufig: 放 fàng, 房 fáng, 访 fǎng, 旁 páng."},
+  "白":{"py": "bái", "de": "weiß", "story": "Herkunft umstritten. Als Klang in 百 bǎi, 怕 pà, 拍 pāi."},
+  "尸":{"py": "shī", "de": "Leichnam", "kind": "Bildzeichen", "story": "Ein liegender oder hockender Körper. Als Bestandteil für Körper und Wohnen: 屋, 层, 尾."},
+  "戈":{"py": "gē", "de": "Hellebarde", "kind": "Bildzeichen", "story": "Eine chinesische Hellebarde: die Klinge quer am langen Schaft. In 战, 或, 找."},
+  "厂":{"py": "chǎng", "de": "Fabrik", "kind": "Bildzeichen", "story": "Ursprünglich ein Felsüberhang. Als Wort heute „Fabrik“ (Kurzform von 廠). Als Bestandteil: 历, 原, 厅."},
+  "斤":{"py": "jīn", "de": "Pfund (500 g)", "kind": "Bildzeichen", "story": "Eine Axt; als Gewicht entlehnt. In 新 (Holz 木 mit der Axt frisch gehauen), 所; in 近 jìn für den Klang."},
+  "羽":{"py": "yǔ", "de": "Feder, Flügel", "kind": "Bildzeichen", "story": "Zwei Federn oder Flügel. Als Bestandteil: 翻, 扇, 翅."},
+  "歹":{"py": "dǎi", "de": "schlecht", "kind": "Bildzeichen", "story": "Ein abgenagter Knochen. Als Bestandteil für Tod und Unheil: 死, 残."},
+  "犬":{"py": "quǎn", "de": "Hund", "kind": "Bildzeichen", "story": "Ein aufgerichteter Hund mit Schwanz. Links im Zeichen als 犭, für Tiere: 狗, 猫."},
+  "革":{"py": "gé", "de": "Leder", "kind": "Bildzeichen", "story": "Eine abgezogene, aufgespannte Tierhaut. Als Bestandteil für Leder: 鞋, 靴."},
+  "毛":{"py": "máo", "de": "Haar", "kind": "Bildzeichen", "story": "Ein Haar oder eine Feder. Auch Geldeinheit (ein Máo = 10 Fen). In 笔: Bambus ⺮ + Haar 毛 – der Pinsel."},
+  "户":{"py": "hù", "de": "Tür; Haushalt", "kind": "Bildzeichen", "story": "Ein einflügeliges Tor – die Hälfte von 門. Daher „Haushalt“. Als Bestandteil: 房, 所, 扇."},
+  "彡":{"py": "shān", "de": "Haar, Muster", "kind": "Symbol", "story": "Drei Striche für Haare, Muster oder Glanz: 影, 形, 须."},
+  "止":{"py": "zhǐ", "de": "anhalten", "kind": "Bildzeichen", "story": "Ursprünglich ein Fuß mit Zehen. Daher als Bestandteil fürs Gehen: 步, 正, 此."},
+  "立":{"py": "lì", "de": "stehen", "kind": "Bildzeichen", "story": "Ein Mensch 大, der auf dem Boden 一 steht. In 站 „stehen“ und 位 „Platz“."},
+  "走":{"py": "zǒu", "de": "gehen", "kind": "Sinnzeichen", "story": "Oben ein laufender Mensch mit schwingenden Armen, unten ein Fuß 止 – ursprünglich „rennen“. Als Bestandteil: 起, 越, 超."},
+  "里":{"py": "lǐ", "de": "Dorf; innen", "kind": "Sinnzeichen", "parts": [["田", "Feld"], ["土", "Erde"]], "story": "Feld 田 + Erde 土: ein bewohntes Stück Land, ein Dorf; auch ein Längenmaß (ein lǐ = 500 m). „Innen“ (里面) kommt von 裡, für das 里 als Kurzform steht."},
+  "皮":{"py": "pí", "de": "Haut, Leder", "kind": "Sinnzeichen", "story": "Eine Hand 又 zieht einem Tier die Haut ab. Als Klang häufig: 被 bèi, 破 pò, 疲 pí, 波 bō."},
+  "文":{"py": "wén", "de": "Schrift, Kultur", "kind": "Bildzeichen", "story": "Ursprünglich ein Mensch mit einer Tätowierung auf der Brust – Muster, dann Schrift und Kultur: 中文, 文化. Als Klang in 蚊 wén, 纹 wén."},
+  "四":{"py": "sì", "de": "vier", "story": "Früher schrieb man vier Striche 亖; die heutige Form ist entlehnt – ursprünglich wohl ein Mund mit Atem. Nicht mit 西 verwechseln."},
+  "五":{"py": "wǔ", "de": "fünf", "kind": "Symbol", "story": "Ursprünglich ein Kreuz zwischen zwei Linien – eine Zählmarke."},
+  "六":{"py": "liù", "de": "sechs", "story": "Herkunft umstritten (vielleicht eine Hütte); für „sechs“ entlehnt."},
+  "七":{"py": "qī", "de": "sieben", "story": "Ursprünglich ein Kreuz – ein Schnitt (vgl. 切 qiē „schneiden“); für „sieben“ entlehnt. Den senkrechten Strich bog man, damit es sich von 十 unterscheidet."},
+  "八":{"py": "bā", "de": "acht", "kind": "Symbol", "story": "Zwei Striche, die auseinandergehen – ursprünglich „teilen“ (vgl. 分); für „acht“ entlehnt."},
+  "九":{"py": "jiǔ", "de": "neun", "story": "Herkunft umstritten (vielleicht ein gebeugter Arm); für „neun“ entlehnt."},
+  "零":{"py": "líng", "de": "null", "kind": "Laut-Sinn-Zeichen", "parts": [["雨", "Regen"], ["令", "Lautteil", "lìng"]], "story": "Regen 雨 + 令 líng für den Klang: ursprünglich fallende Regentropfen, daher „Bruchstück, Rest“ und „null“."},
+  "百":{"py": "bǎi", "de": "hundert", "kind": "Laut-Sinn-Zeichen", "parts": [["一", "eins"], ["白", "Lautteil", "bái"]], "story": "Eins 一 + 白 bái für den Klang: (ein)hundert."},
+  "千":{"py": "qiān", "de": "tausend", "story": "Ein Mensch 人 mit einem Querstrich: 人 stand für den Klang, der Strich für „eins“ – eintausend."},
+  "东":{"py": "dōng", "de": "Osten", "story": "Kurzform von 東: ursprünglich ein zugebundener Sack, für „Osten“ entlehnt. „Sonne 日 hinter dem Baum 木“ ist eine spätere Volksdeutung."},
+  "南":{"py": "nán", "de": "Süden", "story": "Herkunft umstritten (vielleicht ein Glockeninstrument); für „Süden“ entlehnt."},
+  "前":{"py": "qián", "de": "vorn; vor", "story": "Ursprünglich ein Fuß 止 auf einem Boot 舟 – vorwärts. Das 刂 kam später dazu; heute ist von Fuß und Boot nichts mehr zu erkennen."},
+  "后":{"py": "hòu", "de": "hinter; nach", "story": "Als „hinter, nach“ Kurzform von 後 (Schritt 彳 + gefesselte Füße – zurückbleiben). 后 selbst heißt „Herrscherin“ (皇后 Kaiserin) und wurde wegen des gleichen Klangs übernommen."},
+  "出":{"py": "chū", "de": "hinaus", "kind": "Sinnzeichen", "story": "Ein Fuß, der aus einer Grube heraustritt – hinaus."},
+  "开":{"py": "kāi", "de": "öffnen", "kind": "Sinnzeichen", "story": "Kurzform von 開: zwei Hände heben den Riegel einer Tür 門. Die Kurzform behält nur den Riegel mit den Händen."},
+  "用":{"py": "yòng", "de": "benutzen", "story": "Herkunft umstritten (vielleicht ein Eimer). Bedeutet „benutzen“ (用 筷子)."},
+  "动":{"py": "dòng", "de": "bewegen", "kind": "Laut-Sinn-Zeichen", "parts": [["云", "Kurzform für 重 zhòng"], ["力", "Kraft"]], "story": "Kraft 力 + 云; im Langzeichen 動 steht statt 云 noch 重 zhòng für den Klang – mit Kraft bewegen."},
+  "作":{"py": "zuò", "de": "machen", "kind": "Laut-Sinn-Zeichen", "parts": [["亻", "Mensch"], ["乍", "Lautteil", "zhà"]], "story": "Mensch 亻 + 乍 zhà für den Klang: tun, machen (工作)."},
+  "可":{"py": "kě", "de": "können, dürfen", "story": "Herkunft umstritten. Als Klang in 哥 gē, 河 hé, 何 hé."},
+  "能":{"py": "néng", "de": "können", "kind": "Bildzeichen", "story": "Ursprünglich ein Bär: Kopf, Maul, Tatzen. „Können“ ist entlehnt; den Bären schrieb man dann 熊, mit 灬 darunter."},
+  "和":{"py": "hé", "de": "und; mit", "kind": "Laut-Sinn-Zeichen", "parts": [["禾", "Lautteil", "hé"], ["口", "Mund"]], "story": "Mund 口 + 禾 hé für den Klang: ursprünglich „im Einklang antworten“, daher „Harmonie“ und „und“."},
+  "对":{"py": "duì", "de": "richtig; gegenüber", "story": "Kurzform von 對: die Hand 寸 blieb, die linke Hälfte wurde zu 又. Herkunft umstritten."},
+  "过":{"py": "guò", "de": "überqueren; vorbei", "kind": "Laut-Sinn-Zeichen", "parts": [["辶", "gehen"], ["寸", "Kurzform für 咼 guō"]], "story": "Gehen 辶 + 寸; im Langzeichen 過 steht statt 寸 noch 咼 guō für den Klang: vorbeigehen."},
+  "进":{"py": "jìn", "de": "hinein", "kind": "Laut-Sinn-Zeichen", "parts": [["辶", "gehen"], ["井", "Lautteil", "jǐng"]], "story": "Gehen 辶 + 井 jǐng für den Klang: hineingehen. Das Langzeichen 進 hatte statt 井 einen Vogel 隹."},
+  "事":{"py": "shì", "de": "Sache", "story": "Eine Hand hält einen Stab mit einem Gerät daran – vielleicht ein Amtszeichen; Herkunft umstritten. Bedeutet „Sache, Angelegenheit“ (事情)."},
+  "头":{"py": "tóu", "de": "Kopf", "story": "Kurzform von 頭 (Kopf 页 + 豆 dòu für den Klang). Die Kurzform kommt aus der Schreibschrift und lässt sich nicht weiter zerlegen."},
+  "本":{"py": "běn", "de": "Wurzel; Buch (Zählwort)", "kind": "Symbol", "parts": [["木", "Baum"]], "story": "Ein Baum 木 mit einem Strich an der Wurzel: Ursprung, Grundlage. Auch Zählwort für Bücher (一本书)."},
+  "新":{"py": "xīn", "de": "neu", "kind": "Laut-Sinn-Zeichen", "parts": [["辛", "Lautteil", "xīn"], ["木", "Holz"], ["斤", "Axt"]], "story": "Axt 斤 + Holz 木, dazu 辛 xīn für den Klang: frisch gehauenes Holz – neu."},
+  "长":{"py": "cháng", "de": "lang; zhǎng wachsen", "kind": "Bildzeichen", "story": "Kurzform von 長: ein Mensch mit langem, wehendem Haar – „lang“. Als zhǎng „wachsen, älter“ (长大)."},
+  "道":{"py": "dào", "de": "Weg; sagen", "kind": "Sinnzeichen", "parts": [["辶", "gehen"], ["首", "Kopf"]], "story": "Gehen 辶 + Kopf 首: der Weg, den man geht – übertragen das Dao. Auch „sagen“ (知道)."},
+  "路":{"py": "lù", "de": "Straße, Weg", "kind": "Laut-Sinn-Zeichen", "parts": [["⻊", "Fuß"], ["各", "Lautteil", "gè"]], "story": "Fuß ⻊ + 各 gè für den Klang: der Weg zu Fuß."},
+  "外":{"py": "wài", "de": "außen", "parts": [["夕", "Abend"], ["卜", "Orakel"]], "story": "Abend 夕 + Orakelriss 卜; Herkunft umstritten. Bedeutet „außen, fremd“ (外国)."},
+  "自":{"py": "zì", "de": "selbst", "kind": "Bildzeichen", "story": "Ursprünglich eine Nase; für „selbst“ entlehnt. Die Nase schrieb man dann 鼻."},
+  "发":{"py": "fā", "de": "senden; fà Haar", "story": "Kurzform für zwei Langzeichen: 發 fā „abschießen, aussenden“ (mit Bogen 弓) und 髮 fà „Haar“ (头发). Die Form kommt aus der Schreibschrift."},
+  "面":{"py": "miàn", "de": "Gesicht; Seite; Nudeln", "kind": "Bildzeichen", "story": "Ein Gesicht: Umriss mit einem Auge 目 darin. Auch Kurzform von 麵 „Mehl, Nudeln“ (面条)."},
+  "分":{"py": "fēn", "de": "teilen; Minute", "kind": "Sinnzeichen", "parts": [["八", "auseinander"], ["刀", "Messer"]], "story": "Ein Messer 刀 teilt etwas in zwei 八. Auch „Minute“ und die Geldeinheit Fen."},
+  "合":{"py": "hé", "de": "zusammen; schließen", "kind": "Bildzeichen", "story": "Ein Deckel auf einem Gefäß 口: schließen, zusammenpassen. Als Klang in 盒 hé, 答 dá."},
+  "正":{"py": "zhèng", "de": "gerade, richtig", "kind": "Sinnzeichen", "parts": [["一", "Ziel"], ["止", "Fuß"]], "story": "Ein Fuß 止 auf ein Ziel 一 zu: geradewegs, richtig. Als Klang in 证 zhèng, 政 zhèng."},
+  "同":{"py": "tóng", "de": "gleich; zusammen", "story": "Herkunft umstritten. Als Klang in 铜 tóng, 筒 tǒng."},
+  "全":{"py": "quán", "de": "ganz, vollständig", "story": "Nach dem ältesten Wörterbuch (Shuowen) „reine Jade“, daher „vollständig“; Herkunft umstritten."},
+  "花":{"py": "huā", "de": "Blume; ausgeben", "kind": "Laut-Sinn-Zeichen", "parts": [["艹", "Pflanze"], ["化", "Lautteil", "huà"]], "story": "Pflanze 艹 + 化 huà für den Klang: Blüte, Blume. Auch „ausgeben“ (花钱)."},
+  "色":{"py": "sè", "de": "Farbe", "story": "Herkunft umstritten. Bedeutet Farbe (颜色) und Aussehen."},
+  "红":{"py": "hóng", "de": "rot", "kind": "Laut-Sinn-Zeichen", "parts": [["纟", "Seide"], ["工", "Lautteil", "gōng"]], "story": "Seide 纟 + 工 gōng für den Klang: ursprünglich rot gefärbte Seide."},
+  "风":{"py": "fēng", "de": "Wind", "kind": "Laut-Sinn-Zeichen", "story": "Kurzform von 風: 虫 + 凡 fán für den Klang. In der Kurzform wurde 虫 zu einem Kreuz 㐅."},
+  "病":{"py": "bìng", "de": "krank; Krankheit", "kind": "Laut-Sinn-Zeichen", "parts": [["疒", "Krankheit"], ["丙", "Lautteil", "bǐng"]], "story": "Krankheit 疒 (ein Bett, an dem man liegt) + 丙 bǐng für den Klang."},
+  "院":{"py": "yuàn", "de": "Hof; Institut", "kind": "Laut-Sinn-Zeichen", "parts": [["阝", "Hügel, Mauer"], ["完", "Lautteil", "wán"]], "story": "Mauer 阝 + 完 wán für den Klang: ein ummauerter Hof; heute auch Institut und Krankenhaus (医院)."},
+  "放":{"py": "fàng", "de": "loslassen; legen", "kind": "Laut-Sinn-Zeichen", "parts": [["方", "Lautteil", "fāng"], ["攵", "handeln"]], "story": "Handeln 攵 + 方 fāng für den Klang: freilassen, hinlegen."},
+  "最":{"py": "zuì", "de": "am meisten", "story": "Oben 曰 (ursprünglich ein Helm), unten 取 „nehmen“; Herkunft umstritten. Bedeutet „am meisten“ (最好)."},
+  "所":{"py": "suǒ", "de": "Ort; (in 所以) deshalb", "parts": [["户", "Tür"], ["斤", "Axt"]], "story": "Tür 户 + Axt 斤; Herkunft umstritten. Bedeutet „Ort“ (厕所) und steht in 所以 „deshalb“."},
+  "向":{"py": "xiàng", "de": "Richtung; nach", "kind": "Bildzeichen", "story": "Ein Haus mit einer Öffnung in der Wand – ein Fenster; daher „Richtung, gegen“."},
+  "带":{"py": "dài", "de": "Gürtel; mitnehmen", "kind": "Bildzeichen", "story": "Kurzform von 帶: ein Gürtel mit herabhängenden Tüchern 巾. Daher „Band“ und „mitnehmen“."},
+  "处":{"py": "chù", "de": "Ort; chǔ umgehen mit", "story": "Kurzform von 處: ein Fuß 夂 + 卜; Herkunft umstritten. Bedeutet „Ort“ (到处) und als chǔ „umgehen mit“."},
+  "占":{"py": "zhàn", "de": "einnehmen; zhān wahrsagen", "kind": "Sinnzeichen", "parts": [["卜", "Orakel"], ["口", "Mund"]], "story": "Orakelriss 卜 + Mund 口: das Orakel deuten (zhān). Heute meist zhàn „einnehmen“. Als Klang: 站 zhàn, 店 diàn, 点 diǎn."},
+  "古":{"py": "gǔ", "de": "alt", "story": "Herkunft umstritten – „zehn 十 Münder 口, über Generationen erzählt“ ist eine Volksdeutung. Als Klang: 故 gù, 姑 gū, 苦 kǔ."},
+  "各":{"py": "gè", "de": "jeder", "kind": "Sinnzeichen", "story": "Ein Fuß 夂, der auf einen Ort 口 zukommt – ursprünglich „ankommen“. Heute „jeder“. Als Klang: 路 lù, 客 kè, 格 gé, 落 luò."},
+  "令":{"py": "lìng", "de": "befehlen", "kind": "Sinnzeichen", "story": "Oben ein Mund oder Dach, unten ein kniender Mensch – jemand empfängt einen Befehl. Als Klang: 零 líng, 冷 lěng, 领 lǐng."},
+  "青":{"py": "qīng", "de": "blaugrün; jung", "kind": "Laut-Sinn-Zeichen", "story": "生 shēng für den Klang + 丹 „Mineralfarbe“ (heute zu 月 geworden): die Farbe junger Pflanzen. Als Klang sehr häufig: 请 qǐng, 清 qīng, 情 qíng, 晴 qíng, 睛 jīng."},
+  "包":{"py": "bāo", "de": "einwickeln; Tasche", "kind": "Bildzeichen", "story": "Ein Kind 巳 im Mutterleib 勹 – umhüllen. Als Klang: 饱 bǎo, 跑 pǎo, 抱 bào."},
+  "交":{"py": "jiāo", "de": "kreuzen; austauschen", "kind": "Bildzeichen", "story": "Ein Mensch mit gekreuzten Beinen. Als Klang: 校 xiào, 饺 jiǎo, 较 jiào."},
+  "者":{"py": "zhě", "de": "(der, der … tut)", "story": "Herkunft umstritten. Macht aus einem Verb den, der es tut: 记者 „Journalist“. Als Klang: 都 dōu, 猪 zhū, 著 zhù."},
+  "且":{"py": "qiě", "de": "außerdem", "kind": "Bildzeichen", "story": "Ursprünglich eine Ahnentafel oder ein Opfertisch. Heute „außerdem“ (而且). Als Klang: 姐 jiě, 租 zū, 组 zǔ."},
+  "肖":{"py": "xiào", "de": "ähneln", "kind": "Laut-Sinn-Zeichen", "parts": [["小", "Lautteil", "xiǎo"], ["⺼", "Körper"]], "story": "Körper ⺼ + 小 xiǎo für den Klang: dem Körper nach ähneln. Als Klang: 消 xiāo, 销 xiāo, 削 xiāo."},
+  "巴":{"py": "bā", "de": "(in Namen; Hoffnung)", "story": "Herkunft umstritten (vielleicht eine Schlange). Als Klang sehr häufig: 爸 bà, 吧 ba, 把 bǎ, 爬 pá."},
+  "丁":{"py": "dīng", "de": "Nagel", "kind": "Bildzeichen", "story": "Ein Nagel. Als Klang: 订 dìng, 打 dǎ, 灯 dēng, 厅 tīng."},
+  "尚":{"py": "shàng", "de": "noch; schätzen", "story": "Herkunft umstritten. Als Klang häufig: 常 cháng, 堂 táng, 躺 tǎng, 赏 shǎng."},
+  "莫":{"py": "mò", "de": "nicht", "kind": "Sinnzeichen", "story": "Die Sonne 日 sinkt ins Gras – Abenddämmerung (später 暮 geschrieben). Heute „nicht“. Als Klang: 摸 mō, 模 mó, 漠 mò, 墓 mù."},
+  "艮":{"py": "gèn", "de": "(Trigramm „Berg“)", "story": "Ein Mensch mit großem Auge 目, der sich umdreht; Herkunft umstritten. Als Klang sehr häufig: 很 hěn, 跟 gēn, 根 gēn, 银 yín, 眼 yǎn."},
+  "乍":{"py": "zhà", "de": "plötzlich", "story": "Herkunft umstritten. Als Klang: 作 zuò, 昨 zuó, 怎 zěn."},
+  "甫":{"py": "fǔ", "de": "erst; gerade", "story": "Ursprünglich Setzlinge in einem Feld (später 圃 pǔ „Garten“). Als Klang: 铺 pù, 捕 bǔ, 辅 fǔ."},
+  "由":{"py": "yóu", "de": "von; durch", "story": "Herkunft umstritten. Bedeutet „von, durch“ (自由 „Freiheit“). Als Klang: 油 yóu, 邮 yóu, 抽 chōu."},
+  "召":{"py": "zhào", "de": "herbeirufen", "kind": "Laut-Sinn-Zeichen", "parts": [["刀", "Lautteil", "dāo"], ["口", "Mund"]], "story": "Mund 口 + 刀 dāo für den Klang: herbeirufen. Als Klang: 招 zhāo, 照 zhào, 超 chāo, 绍 shào."}
 };
 
 // Every toneless pinyin syllable (from Make Me a Hanzi readings), ü as v.
@@ -2823,6 +2946,8 @@ document.addEventListener('click', (e) => {
   if(sub.classList.contains('zi-sub')){ trail.push(note.dataset.c); note.dataset.c = sub.dataset.c; }
   else note.dataset.c = trail.pop() || note.dataset.c;
   note.dataset.trail = trail.join(' ');
+  const anim = note.querySelector('.zi-anim');
+  if(anim) startZiAnim(anim, note.dataset.c);
   body.innerHTML = ziNoteBody(note.dataset.c)
     + (trail.length ? `<p class="zi-auto"><button class="zi-req zi-back">← zurück zu ${esc(trail[trail.length - 1])}</button></p>` : '');
 });
@@ -2881,13 +3006,22 @@ function toggleZiPanel(span){
   span.classList.add('on');
   panel.innerHTML = charNoteHtml(span.dataset.c, { anim: !!window.HanziWriter });
   const anim = document.getElementById('ziAnim');
-  if(anim){
-    ziWriter = makeWriter(anim, span.dataset.c, 76, {
-      showOutline: true, delayBetweenLoops: 1500,
-      onLoadCharDataError: () => { anim.remove(); },
-    });
-    ziWriter.loopCharacterAnimation();
-  }
+  if(anim) startZiAnim(anim, span.dataset.c);
+}
+// The looping stroke animation beside a breakdown; restarted with the
+// component's character when the note shows a component's breakdown.
+// Hidden, not removed, when there is no stroke data (亻, ⺼), so going back
+// to the character brings it back.
+function startZiAnim(anim, c){
+  if(ziWriter){ try{ ziWriter.pauseAnimation(); }catch(e){} ziWriter = null; }
+  anim.innerHTML = '';
+  anim.style.display = '';
+  if(!window.HanziWriter){ anim.style.display = 'none'; return; }
+  ziWriter = makeWriter(anim, c, 76, {
+    showOutline: true, delayBetweenLoops: 1500,
+    onLoadCharDataError: () => { anim.style.display = 'none'; },
+  });
+  ziWriter.loopCharacterAnimation();
 }
 function closeZiPanel(){
   if(ziWriter){ try{ ziWriter.pauseAnimation(); }catch(e){} ziWriter = null; }
