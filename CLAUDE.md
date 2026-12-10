@@ -211,6 +211,8 @@ without pinyin (own words not filled in yet), see `modeApplies()`.
 On every other card, the revealed hanzi are tappable (faint dotted underline):
 a tap opens that character's breakdown inline with a small looping stroke
 animation. Untouched, the card looks exactly as before — keep it opt-in.
+Inside a breakdown the components are tappable too: the note shows the
+component's own breakdown in place, with "← zurück zu …" (a trail per note).
 
 Two rules in code, `modeApplies()` and `answerFormat()`, and both are
 pedagogical rather than technical:
@@ -320,11 +322,18 @@ opens the editor in place of the card; "bearbeiten" opens the newest.
 - **Nothing gets lost** on reload or server restart: edits flush on
   `pagehide`/`visibilitychange`, a half-typed line is kept per device and
   list (`tingxie-draft` in localStorage), and see `Storage` for unsynced
-  saves. A reload with the editor open reopens it (`tingxie-editing` in
-  sessionStorage — per tab, so a fresh start still lands on practice), and a
-  reload while practising shows the same card, revealed or not
-  (`tingxie-card`, `saveCardState()`; the card goes first in the rebuilt
-  queue if it is still in the deck).
+  saves. A reload while practising shows the same card, revealed or not
+  (`tingxie-card` in sessionStorage, `saveCardState()`; the card goes first
+  in the rebuilt queue if it is still in the deck) — per tab, deliberately
+  not in the address: a history entry per card would make "back" step
+  through cards.
+- **The address holds the view:** `#modus=…&stapel=…&liste=…` (`hashFor()`,
+  kept current with `replaceState` on every render). Opening the editor
+  pushes a history entry, so the phone's back button closes it
+  (`popstate`), and "Fertig" steps back over it (`closeEditor()`). A reload
+  reopens the editor from `liste`; modus/stapel from the address are applied
+  only on a *fresh* visit (bookmark, home-screen link — `applyHashChoice()`),
+  since on a reload the synced choice may be newer (another device).
 
 A word that exists in the bank keeps the **bank id**, so it shares one
 progress history instead of being learned twice; an own word in several lists

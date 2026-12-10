@@ -572,6 +572,10 @@
     font: inherit; color: var(--seal-dark); background: transparent;
     border: 1px dashed var(--seal); border-radius: 10px; padding: 1px 8px; margin-left: 4px; cursor: pointer;
   }
+  .zi-sub{
+    color: inherit; background: none; border: none; padding: 0;
+    cursor: pointer; border-bottom: 1px dotted var(--seal);
+  }
   .zi-req:disabled{ color: var(--jade); border-color: var(--jade); cursor: default; }
   .zi-anim{
     flex: none;
@@ -585,7 +589,7 @@
     font-size: 15px;
     line-height: 1.6;
   }
-  .zi-part b{
+  .zi-part b, .zi-part .zi-sub{
     font-family:"Noto Serif SC", serif;
     font-weight: 600;
     font-size: 18px;
@@ -2217,7 +2221,72 @@ function renderEmptyDeck(cardEl){
   undoOrder = [];
 }
 
-const EDITING_KEY = 'tingxie-editing';
+// ---- State in the address ---------------------------------------------------
+// "#modus=listen&stapel=hsk1,l…&liste=l…": exercise mode, word sources and
+// an open list editor. Kept current with replaceState as things change, so a
+// bookmark or home-screen link opens exactly that; opening the editor pushes
+// a history entry, so the phone's back button closes it again. On a reload
+// the synced choice wins over the address (another device may have changed
+// it meanwhile); only a fresh visit applies modus/stapel from the address.
+function readHash(){
+  const p = new URLSearchParams(location.hash.slice(1));
+  return { modus: p.get('modus'), stapel: p.get('stapel'), liste: p.get('liste') };
+}
+function hashFor(){
+  const p = new URLSearchParams();
+  p.set('modus', enabledModes[0] || '');
+  p.set('stapel', activeSources().join(','));
+  if(editing) p.set('liste', editing);
+  return '#' + p.toString().replace(/%2C/g, ',');
+}
+function writeHash(push){
+  const h = hashFor();
+  if(h === location.hash && !push) return;
+  try{
+    if(push) history.pushState({ editor: true }, '', h);
+    else history.replaceState(history.state, '', h);
+  }catch(e){}
+}
+function isReload(){
+  try{ return performance.getEntriesByType('navigation')[0].type === 'reload'; }catch(e){ return false; }
+}
+// A fresh visit with modus/stapel in the address makes them the choice.
+function applyHashChoice(){
+  const h = readHash();
+  let changed = false;
+  if(h.modus && MODE_IDS.includes(h.modus) && h.modus !== enabledModes[0]){
+    enabledModes = [h.modus];
+    vocab.mode = h.modus;
+    changed = true;
+  }
+  if(h.stapel !== null){
+    const valid = new Set(SOURCE_CHIPS.map(x => x.id).concat(vocab.lists.map(l => l.id)));
+    const want = h.stapel.split(',').filter(x => valid.has(x));
+    if(want.join(',') !== activeSources().join(',')){ vocab.sources = want; changed = true; }
+  }
+  if(changed) saveVocab();
+}
+// Back/forward: the address says whether the editor is open.
+addEventListener('popstate', () => {
+  const id = readHash().liste;
+  if(editing && id !== editing){
+    const list = vocab.lists.find(l => l.id === editing);
+    if(list) flushPending(list);
+    editing = id && vocab.lists.some(l => l.id === id) ? id : null;
+    afterDeckChange();
+  }else if(!editing && id && vocab.lists.some(l => l.id === id)){
+    editing = id;
+    render();
+  }
+});
+// Closing the editor: step back over its history entry if it made one, so
+// "back" afterwards leaves the app instead of reopening the editor.
+function closeEditor(){
+  const pushed = history.state && history.state.editor;
+  editing = null;
+  if(pushed){ try{ history.back(); }catch(e){} }
+  afterDeckChange();
+}
 // The card on screen (and whether it was revealed), per tab, so a reload
 // shows the same card instead of a reshuffled queue's first.
 const CARD_KEY = 'tingxie-card';
@@ -2234,11 +2303,7 @@ function render(){
   renderStats();
   renderSourceChips();
   renderModeChips();
-  // Remember an open editor for this tab, so a reload lands back in it.
-  try{
-    if(editing) sessionStorage.setItem(EDITING_KEY, editing);
-    else sessionStorage.removeItem(EDITING_KEY);
-  }catch(e){}
+  writeHash(false);
   saveCardState();
   if(editing){ renderEditor(); return; }
   const cardEl = document.getElementById('card');
@@ -2715,6 +2780,18 @@ async function requestCharEntry(c, btn){
 document.addEventListener('click', (e) => {
   const b = e.target.closest('.zi-req');
   if(b && !b.disabled) requestCharEntry(b.dataset.c, b);
+  // A component opens its own breakdown in the same note, with a way back.
+  const sub = e.target.closest('.zi-sub, .zi-back');
+  if(!sub) return;
+  const note = sub.closest('.zi-note');
+  const body = note && note.querySelector('.zi-note-body');
+  if(!body) return;
+  const trail = (note.dataset.trail || '').split(' ').filter(Boolean);
+  if(sub.classList.contains('zi-sub')){ trail.push(note.dataset.c); note.dataset.c = sub.dataset.c; }
+  else note.dataset.c = trail.pop() || note.dataset.c;
+  note.dataset.trail = trail.join(' ');
+  body.innerHTML = ziNoteBody(note.dataset.c)
+    + (trail.length ? `<p class="zi-auto"><button class="zi-req zi-back">← zurück zu ${esc(trail[trail.length - 1])}</button></p>` : '');
 });
 
 function ziNoteBody(c){
@@ -2728,7 +2805,8 @@ function ziNoteBody(c){
   } else {
     const parts = (info.parts || []).map(p =>
       // A pure sound carrier needs no "Lautteil" label next to "Klang …".
-      `<span class="zi-part"><b>${esc(p[0])}</b>${p[2] && p[1] === 'Lautteil' ? '' : ' ' + esc(p[1])}${p[2] ? ` <i>Klang ${esc(p[2])}</i>` : ''}</span>`
+      // The component itself is a button: its own breakdown, in place.
+      `<span class="zi-part"><button class="zi-sub" data-c="${esc(p[0])}">${esc(p[0])}</button>${p[2] && p[1] === 'Lautteil' ? '' : ' ' + esc(p[1])}${p[2] ? ` <i>Klang ${esc(p[2])}</i>` : ''}</span>`
     ).join('<span class="zi-plus">+</span>');
     // An automatic entry without a story says so rather than "umstritten":
     // nothing was disputed, it just wasn't written yet.
@@ -2913,9 +2991,11 @@ let editing = null;     // id of the list being edited
 let marks = new Map();  // own word id -> {field: source} still unconfirmed; this session only
 
 function openEditor(listId){
+  const wasOpen = !!editing;
   editing = listId;
   setDetails(false);
   loadSharedWords();
+  if(!wasOpen) writeHash(true);
   render();
 }
 
@@ -3579,13 +3659,11 @@ function renderEditor(){
     if(vocab.sources) vocab.sources = vocab.sources.filter(s => s !== list.id);
     pruneWords();
     saveVocab();
-    editing = null;
-    afterDeckChange();
+    closeEditor();
   };
   document.getElementById('edDone').onclick = () => {
     flushPending(list);
-    editing = null;
-    afterDeckChange();
+    closeEditor();
   };
 }
 
@@ -3741,6 +3819,7 @@ document.getElementById('detailsBtn').onclick = () => {
   setDetails(open);
   loadWhoami();
   await Promise.all([loadProgress(), loadVocab()]);
+  if(!isReload()) applyHashChoice();
   buildQueue();
   // Back to the card that was on screen before the reload, if it is still
   // part of the deck: it goes first, wherever the new shuffle put it.
@@ -3752,10 +3831,9 @@ document.getElementById('detailsBtn').onclick = () => {
       revealed = !!saved.revealed;
     }
   }catch(e){}
-  try{
-    const id = sessionStorage.getItem(EDITING_KEY);
-    if(id && vocab.lists.some(l => l.id === id)){ editing = id; loadSharedWords(); }
-  }catch(e){}
+  // An open editor lives in the address, so a reload lands back in it.
+  const listeId = readHash().liste;
+  if(listeId && vocab.lists.some(l => l.id === listeId)){ editing = listeId; loadSharedWords(); }
   render();
   // The automatic breakdowns, in the background (≈240 KB, cached a day).
   loadAutoChars();
