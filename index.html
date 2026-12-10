@@ -2913,15 +2913,24 @@ function knownWords(){
 
 function hintsFor(line){
   const m = line.match(HANZI_RUN);
-  let match;
+  let match, rank = () => 0;
   if(m && m.index === 0){
     const hz = m[0];
     match = (w) => w.hanzi.startsWith(hz);
   }else{
-    // Only a bare pinyin start; once German follows, the user is past it.
-    const py = /^[a-zA-ZüÜ:\s'’\u0300-\u036f\u00c0-\u01dc]+$/.test(line) ? plainPinyin(line) : '';
-    if(py.length < 2) return [];
-    match = (w) => w.pinyin && plainPinyin(w.pinyin).startsWith(py);
+    // Latin letters only: a pinyin start ("nihao"), or German ("Kind") —
+    // matched against the start of any word of the meaning. Pinyin matches
+    // come first; once more follows than either, the user is past it.
+    if(!/^[a-zA-ZüÜ:\s'’\u0300-\u036f\u00c0-\u01dc]+$/.test(line)) return [];
+    const py = plainPinyin(line);
+    const de = line.toLowerCase().replace(/\s+/g, ' ');
+    const deRe = de.length >= 3
+      ? new RegExp('(^|[^\\p{L}])' + de.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'u') : null;
+    if(py.length < 2 && !deRe) return [];
+    const byPinyin = (w) => py.length >= 2 && w.pinyin && plainPinyin(w.pinyin).startsWith(py);
+    const byMeaning = (w) => deRe && w.meaning && deRe.test(w.meaning.toLowerCase());
+    match = (w) => byPinyin(w) || byMeaning(w);
+    rank = (w) => byPinyin(w) ? 0 : 1;
   }
   const seen = new Set();
   const out = [];
@@ -2934,7 +2943,7 @@ function hintsFor(line){
   }
   // Exact and short matches first; stable otherwise.
   return out.map((w, i) => ({ w, i }))
-    .sort((a, b) => a.w.hanzi.length - b.w.hanzi.length || a.i - b.i)
+    .sort((a, b) => rank(a.w) - rank(b.w) || a.w.hanzi.length - b.w.hanzi.length || a.i - b.i)
     .slice(0, HINT_MAX).map(x => x.w);
 }
 

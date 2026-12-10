@@ -272,8 +272,9 @@ opens the editor in place of the card; "bearbeiten" opens the newest.
   matching the character count, falling back to tone-marked tokens. A box of
   pure pinyin takes each line's first hint; lines without one stay in the box.
 - **Hints while typing.** The line under the caret is looked up live
-  (`hintsFor()`: hanzi prefix, or toneless pinyin prefix for typing without
-  a Chinese keyboard) against bank words, own words and other users' words;
+  (`hintsFor()`: hanzi prefix, toneless pinyin prefix for typing without
+  a Chinese keyboard, or — from 3 letters — the start of any word of the
+  German meaning, "kind" → 孩子; pinyin matches rank first) against bank words, own words and other users' words;
   matches show under the box ("schon in der Liste" greyed out), one tap adds
   the word and drops the line. Pure pinyin nobody has entered yet is spelled
   from `CHARS` (`composeFromChars()`: syllable split, one character per
