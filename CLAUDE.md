@@ -423,7 +423,8 @@ Not addressed, deliberately: no rate limiting (single user behind Access), and
    date+count; the progress API accepts extra fields, so a `__meta` entry
    would pass validation, but it's a hack worth thinking about first.
 2. `CHARS` entries for characters that only occur in user lists (they show
-   stroke order but "Herkunft noch nicht erfasst").
+   stroke order but "Herkunft noch nicht erfasst"). The 14 in the lists as of
+   2026-12-10 are done (们呢客岁把王的真给请这送都高); new list words will add more.
 3. Vocab expansion beyond the current 176 items
 4. Offline cache in `localStorage` is per device, not per user: on a shared
    device, the second user's offline fallback would read the first's cache.
