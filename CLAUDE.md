@@ -56,6 +56,13 @@ anywhere else. Keys map to endpoints in `ENDPOINTS` (`STORAGE_KEY` →
 `/api/progress`, `VOCAB_KEY` → `/api/vocab`). `Storage.set` keeps one PUT per
 key in flight and only the newest value queued, so quick taps can't land an
 older state last; the server additionally chains writes per file.
+A save the server hasn't confirmed leaves a `<key>:unsynced` flag in
+localStorage; while it is set, `Storage.get` serves the local copy and pushes
+it up instead of taking the (older) server copy — that is what keeps a save
+made while the server restarts from being lost on the next reload. Failed
+PUTs retry every 15 s and on `online`; small ones go out with `keepalive` so
+a reload can't cut them off. Trade-off: a device with unsynced changes wins
+over edits made elsewhere meanwhile (last-write-wins, as before).
 
 API (`server.js`, deliberately this small):
 ```
@@ -280,7 +287,17 @@ opens the editor in place of the card; "bearbeiten" opens the newest.
   touched; the marks (`marks`) live in memory only — the vocab file has no
   room for them and doesn't need it. A corrected hanzi that is a bank word or
   another own word repoints the list there; otherwise it is completed afresh.
-  Bank words are read-only (they're shared), × removes.
+  Bank words are editable too: pinyin/German go into `vocab.words` under the
+  **bank id** (an override, noted "deine Fassung" with the bank's text), which
+  `rebuildIndex()` merges over the bank item for this user — same id, level,
+  type and progress. Editing back to the bank's text drops the override;
+  `pruneWords()` never prunes overrides. A bank word's hanzi can't change, so
+  correcting it repoints the list (to a new own word if need be). The rows'
+  inputs look like plain text until hovered/focused. × removes.
+- **Nothing gets lost** on reload or server restart: edits flush on
+  `pagehide`/`visibilitychange`, a half-typed line is kept per device and
+  list (`tingxie-draft` in localStorage), and see `Storage` for unsynced
+  saves.
 
 A word that exists in the bank keeps the **bank id**, so it shares one
 progress history instead of being learned twice; an own word in several lists

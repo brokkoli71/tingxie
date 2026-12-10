@@ -624,6 +624,14 @@
   .ed-hint:hover:not(:disabled){ background: #fffdf8; }
   .ed-composed .ed-hz{ color: var(--ink-soft); }
   .ed-hint:disabled{ opacity: 0.55; cursor: default; }
+  /* The list's own rows: inputs that read as text until touched. */
+  #edWords .ed-in{ border-color: transparent; background: transparent; }
+  #edWords .ed-in:hover{ border-color: var(--paper-line); }
+  #edWords .ed-in:focus{ border-color: var(--ink-soft); background: #fffdf8; outline: none; }
+  #edWords .ed-in.ed-sugg{ border-color: var(--jade); border-style: dashed; }
+  #edWords .ed-prev{ row-gap: 0; padding: 3px 0; }
+  #edWords .ed-in{ padding: 3px 6px; }
+  #edWords .ed-x{ margin-left: auto; }
   .ed-src{ flex-basis: 100%; order: 4; font-family:"JetBrains Mono", monospace; font-size: 10.5px; color: var(--jade); }
   .ed-in{ font-size: 16px; padding: 5px 7px; }
   .ed-in.ed-hz{ width: 5.5em; font-family:"Noto Serif SC", serif; }
@@ -1393,7 +1401,30 @@ const Storage = {
     }catch(e){}
     return h;
   },
+  // A value saved locally but not yet confirmed by the server is "dirty",
+  // flagged in localStorage so the flag survives a reload. Without it, a save
+  // that failed (server restarting, phone offline) was lost on the next load:
+  // the older server copy won and overwrote the local one.
+  dirtyKey(key){ return key + ':unsynced'; },
+  isDirty(key){ try{ return localStorage.getItem(this.dirtyKey(key)) === '1'; }catch(e){ return false; } },
+  setDirty(key, on){
+    try{
+      if(on) localStorage.setItem(this.dirtyKey(key), '1');
+      else localStorage.removeItem(this.dirtyKey(key));
+    }catch(e){}
+  },
   async get(key){
+    // Unsynced local changes are newer than anything on the server: keep
+    // them and push them up, rather than taking the server's copy.
+    if(this.isDirty(key)){
+      try{
+        const local = localStorage.getItem(key);
+        if(local){
+          this.set(key, local);
+          return { key, value: local, shared: false };
+        }
+      }catch(e){}
+    }
     try{
       const res = await fetch(ENDPOINTS[key], { headers: this.headers(), cache: 'no-store' });
       if(!res.ok) throw new Error('HTTP ' + res.status);
@@ -1413,30 +1444,50 @@ const Storage = {
   // nothing, and requests can't overtake each other and land an older state.
   inflight: {},
   queued: {},
+  retryTimer: {},
   async set(key, value){
     try{ localStorage.setItem(key, value); }catch(e){}
+    this.setDirty(key, true);
     if(this.inflight[key]){
       this.queued[key] = value;
       return { key, value, shared: false };
     }
     this.inflight[key] = true;
+    clearTimeout(this.retryTimer[key]);
+    let failed = false;
     try{
       let body = value;
       while(body !== undefined){
         delete this.queued[key];
         try{
-          const res = await fetch(ENDPOINTS[key], { method: 'PUT', headers: this.headers(), body });
+          // keepalive lets the request outlive the page (reload, closed tab);
+          // browsers cap such bodies at 64 KiB, so only small ones ask for it.
+          const res = await fetch(ENDPOINTS[key], { method: 'PUT', headers: this.headers(), body,
+            keepalive: body.length < 60000 });
           if(!res.ok) throw new Error('HTTP ' + res.status);
+          failed = false;
         }catch(e){
           console.warn('Sync fehlgeschlagen, lokal gespeichert', e);
+          failed = true;
         }
         body = this.queued[key];
       }
     }finally{
       this.inflight[key] = false;
     }
+    if(!failed) this.setDirty(key, false);
+    // Keep trying while the page is open; the flag covers a reload meanwhile.
+    else this.retryTimer[key] = setTimeout(() => this.retry(key), 15000);
     return { key, value, shared: false };
-  }
+  },
+  retry(key){
+    if(this.inflight[key] || !this.isDirty(key)) return;
+    try{
+      const v = localStorage.getItem(key);
+      if(v) this.set(key, v);
+    }catch(e){}
+  },
+  retryAll(){ for(const key of Object.keys(ENDPOINTS)) this.retry(key); }
 };
 
 // Before modes existed, progress was keyed by bare item id. Those entries are
@@ -1623,9 +1674,18 @@ function customItem(id, w){
   return { id, hanzi: w.hanzi, pinyin: w.pinyin || '', meaning: w.meaning || '',
     level: 0, type: sentence ? 'sentence' : 'word', custom: true };
 }
+// vocab.words may also hold a bank id: the learner's own pinyin/German for a
+// bank word. It replaces the bank's text everywhere for this user, but stays
+// a bank item (same id, so same progress; same level, type and tag).
+const BANK_IDS = new Set(ITEMS.map(it => it.id));
 function rebuildIndex(){
   ITEM_BY_ID = new Map(ITEMS.map(it => [it.id, it]));
-  for(const [id, w] of Object.entries(vocab.words)) ITEM_BY_ID.set(id, customItem(id, w));
+  for(const [id, w] of Object.entries(vocab.words)){
+    const bank = ITEM_BY_ID.get(id);
+    ITEM_BY_ID.set(id, bank
+      ? Object.assign({}, bank, { pinyin: w.pinyin || bank.pinyin, meaning: w.meaning || bank.meaning, edited: true })
+      : customItem(id, w));
+  }
 }
 
 function listsByAge(){ return vocab.lists.slice().sort((a, b) => a.created - b.created); }
@@ -1645,7 +1705,7 @@ function deckItems(){
   const seen = new Set();
   const add = (it) => { if(it && !seen.has(it.id)){ seen.add(it.id); out.push(it); } };
   for(const it of ITEMS){
-    if(it.type === 'sentence' ? src.has('sent') : src.has('hsk' + it.level)) add(it);
+    if(it.type === 'sentence' ? src.has('sent') : src.has('hsk' + it.level)) add(ITEM_BY_ID.get(it.id));
   }
   for(const l of listsByAge()) if(src.has(l.id)) for(const id of l.items) add(ITEM_BY_ID.get(id));
   return out;
@@ -2761,7 +2821,7 @@ async function loadSharedWords(){
 function completionCandidates(hanzi){
   const out = [];
   for(const [id, w] of Object.entries(vocab.words)){
-    if(w.hanzi !== hanzi) continue;
+    if(w.hanzi !== hanzi || BANK_IDS.has(id)) continue;
     const list = listsByAge().find(l => l.items.includes(id));
     out.push({ pinyin: w.pinyin, meaning: w.meaning,
       src: list ? `aus „${list.name}“` : 'aus deinen Wörtern' });
@@ -2817,9 +2877,10 @@ let hintLine = null;  // {start, end} of the line they were computed for
 
 function knownWords(){
   // Sentence cards aren't list material; they'd crowd out the words.
-  const out = ITEMS.filter(it => it.type === 'word').map(it => ({ hanzi: it.hanzi, pinyin: it.pinyin, meaning: it.meaning,
-    src: 'Wortbank', bank: it.id }));
+  const out = ITEMS.filter(it => it.type === 'word').map(it => ITEM_BY_ID.get(it.id))
+    .map(it => ({ hanzi: it.hanzi, pinyin: it.pinyin, meaning: it.meaning, src: 'Wortbank', bank: it.id }));
   for(const [id, w] of Object.entries(vocab.words)){
+    if(BANK_IDS.has(id)) continue;
     const list = listsByAge().find(l => l.items.includes(id));
     out.push({ hanzi: w.hanzi, pinyin: w.pinyin, meaning: w.meaning, src: list ? list.name : 'deine Wörter' });
   }
@@ -2971,6 +3032,7 @@ function takeHint(k){
   ta.setSelectionRange(hintLine.start, hintLine.start);
   renderWords(list);
   updateHints();
+  saveDraft();
 }
 
 // "Pinyin + Deutsch aus „Lektion 2“" — one line under a completed row.
@@ -2990,7 +3052,8 @@ function bankIdFor(hanzi){
 // progress file; it simply stops being scheduled.
 function pruneWords(){
   const used = new Set(vocab.lists.flatMap(l => l.items));
-  for(const id of Object.keys(vocab.words)) if(!used.has(id)) delete vocab.words[id];
+  // Bank-word edits stay: the word is still in the HSK decks.
+  for(const id of Object.keys(vocab.words)) if(!used.has(id) && !BANK_IDS.has(id)) delete vocab.words[id];
   rebuildIndex();
 }
 
@@ -3006,7 +3069,7 @@ function addRows(list, rows){
     let id = bankIdFor(hanzi);
     if(!id){
       if(!r.sugg) completeRow(r);
-      id = Object.keys(vocab.words).find(k => vocab.words[k].hanzi === hanzi) || newId('u');
+      id = Object.keys(vocab.words).find(k => !BANK_IDS.has(k) && vocab.words[k].hanzi === hanzi) || newId('u');
       const old = vocab.words[id] || {};
       vocab.words[id] = {
         hanzi,
@@ -3061,19 +3124,30 @@ function flushPending(list){
   const ta = document.getElementById('edPaste');
   if(ta && ta.value.trim()) addRows(list, parsePaste(ta.value));
   if(ta) ta.value = '';
+  saveDraft();
 }
 
+function rowNote(id){
+  const it = ITEM_BY_ID.get(id);
+  const bank = it && it.edited && ITEMS.find(b => b.id === id);
+  return suggestionNote(marks.get(id))
+    || (bank ? `deine Fassung — Wortbank: ${bank.pinyin} · ${bank.meaning}` : '');
+}
+function setRowNote(li, text){
+  if(!li) return;
+  let el = li.querySelector('.ed-src');
+  if(!text){ if(el) el.remove(); return; }
+  if(!el){ el = document.createElement('span'); el.className = 'ed-src'; li.appendChild(el); }
+  el.textContent = text;
+}
+
+// Every row is editable in place; the inputs look like plain text until
+// touched, so the list still reads as a list.
 function wordRow(id){
   const it = ITEM_BY_ID.get(id);
   if(!it) return '';
-  if(!it.custom) return `<li class="ed-word">
-      <span class="ed-hz">${esc(it.hanzi)}</span>
-      <span class="ed-py">${esc(it.pinyin)}</span>
-      <span class="ed-de">${esc(it.meaning)} <i class="ed-note">Wortbank</i></span>
-      <button class="ed-x" data-id="${esc(id)}" aria-label="Entfernen">×</button>
-    </li>`;
   const s = marks.get(id) || {};
-  const note = suggestionNote(s);
+  const note = rowNote(id);
   return `<li class="ed-word ed-prev">
       <input class="ed-in ed-hz" data-id="${esc(id)}" data-f="hanzi" value="${esc(it.hanzi)}" aria-label="Hanzi">
       <input class="ed-in ed-py${s.pinyin ? ' ed-sugg' : ''}" data-id="${esc(id)}" data-f="pinyin" value="${esc(it.pinyin)}" placeholder="pinyin" aria-label="Pinyin">
@@ -3093,28 +3167,70 @@ function renderWords(list){
   if(count) count.textContent = `${list.items.length} ${list.items.length === 1 ? 'Wort' : 'Wörter'}`;
 }
 
-// Edits save themselves: debounced while typing, at once on leaving a field.
+// Edits save themselves: debounced while typing, at once on leaving a field
+// or the page (reload, app switch, closed tab).
 let editSaveTimer = null;
 function saveSoon(){
   clearTimeout(editSaveTimer);
-  editSaveTimer = setTimeout(() => { rebuildIndex(); saveVocab(); }, 600);
+  editSaveTimer = setTimeout(saveNow, 600);
 }
+function saveNow(){
+  if(!editSaveTimer) return;
+  clearTimeout(editSaveTimer);
+  editSaveTimer = null;
+  rebuildIndex();
+  saveVocab();
+}
+
+// A half-typed line is kept per device and list, so a reload doesn't eat it.
+const DRAFT_KEY = 'tingxie-draft';
+function saveDraft(){
+  const ta = document.getElementById('edPaste');
+  if(!ta) return;
+  try{
+    if(ta.value.trim()) localStorage.setItem(DRAFT_KEY, JSON.stringify({ list: ta.dataset.list, text: ta.value }));
+    else localStorage.removeItem(DRAFT_KEY);
+  }catch(e){}
+}
+function loadDraft(listId){
+  try{
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    return d && d.list === listId && typeof d.text === 'string' ? d.text : '';
+  }catch(e){ return ''; }
+}
+addEventListener('pagehide', () => { saveNow(); saveDraft(); });
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'hidden'){ saveNow(); saveDraft(); }
+});
+addEventListener('online', () => Storage.retryAll());
 
 // A corrected hanzi may turn the word into a bank word or another own word
 // (then the list points there), or else is completed afresh.
+// A bank word's hanzi can't change (it's the bank's), so there the list
+// points to the corrected word instead, a new own word if need be.
 function changeHanzi(list, id, input){
   const hanzi = input.value.trim().slice(0, 30);
-  const w = vocab.words[id];
-  if(!w || hanzi === w.hanzi) return;
-  if(!hanzi || !countHanzi(hanzi)){ input.value = w.hanzi; return; }
-  const other = bankIdFor(hanzi)
-    || Object.keys(vocab.words).find(k => k !== id && vocab.words[k].hanzi === hanzi);
-  if(other){
+  const it = ITEM_BY_ID.get(id);
+  if(!it || hanzi === it.hanzi) return;
+  if(!hanzi || !countHanzi(hanzi)){ input.value = it.hanzi; return; }
+  const repoint = (other) => {
     list.items = list.items.includes(other)
       ? list.items.filter(x => x !== id)
       : list.items.map(x => x === id ? other : x);
     marks.delete(id);
     pruneWords();
+  };
+  const w = vocab.words[id];
+  const other = bankIdFor(hanzi)
+    || Object.keys(vocab.words).find(k => k !== id && !BANK_IDS.has(k) && vocab.words[k].hanzi === hanzi);
+  if(other) repoint(other);
+  else if(BANK_IDS.has(id)){
+    const row = { hanzi, pinyin: '', meaning: '' };
+    completeRow(row);
+    const nid = newId('u');
+    vocab.words[nid] = { hanzi, pinyin: row.pinyin, meaning: row.meaning };
+    if(Object.keys(row.sugg).length) marks.set(nid, row.sugg);
+    repoint(nid);
   }else{
     const row = { hanzi, pinyin: w.pinyin, meaning: w.meaning, sugg: marks.get(id) || {} };
     completeRow(row);
@@ -3133,7 +3249,7 @@ function renderEditor(){
 
   // A redraw from elsewhere (sync, deck change) keeps a half-typed line.
   const oldBox = document.getElementById('edPaste');
-  const draft = oldBox && oldBox.dataset.list === list.id ? oldBox.value : '';
+  const draft = oldBox && oldBox.dataset.list === list.id ? oldBox.value : loadDraft(list.id);
   const options = listsByAge().map(l =>
     `<option value="${esc(l.id)}"${l.id === list.id ? ' selected' : ''}>${esc(l.name)}</option>`).join('');
   cardEl.innerHTML = `
@@ -3161,7 +3277,7 @@ function renderEditor(){
   const pasteEl = document.getElementById('edPaste');
   pasteEl.value = draft;
   pasteEl.dataset.list = list.id;
-  pasteEl.oninput = takeLines;
+  pasteEl.oninput = (e) => { takeLines(e); saveDraft(); };
   // keyup/click catch caret moves that change the line without an input.
   pasteEl.onkeyup = pasteEl.onclick = updateHints;
   document.getElementById('edHints').onclick = (e) => {
@@ -3187,9 +3303,18 @@ function renderEditor(){
     renderWords(list);
     updateHints();
   };
+  // A bank word gets its own entry on the first edit.
+  const editable = (id) => {
+    if(!vocab.words[id] && BANK_IDS.has(id)){
+      const b = ITEM_BY_ID.get(id);
+      vocab.words[id] = { hanzi: b.hanzi, pinyin: b.pinyin, meaning: b.meaning };
+    }
+    return vocab.words[id];
+  };
   wordsEl.oninput = (e) => {
     const t = e.target, id = t.dataset.id, f = t.dataset.f;
-    const w = vocab.words[id];
+    if(f !== 'pinyin' && f !== 'meaning') return;
+    const w = editable(id);
     if(!w || (f !== 'pinyin' && f !== 'meaning')) return;
     w[f] = t.value.slice(0, f === 'pinyin' ? 80 : 120);
     // Touched means confirmed: it is the learner's value now.
@@ -3197,21 +3322,29 @@ function renderEditor(){
     if(s && s[f]){
       delete s[f];
       t.classList.remove('ed-sugg');
-      const note = t.parentNode.querySelector('.ed-src');
-      if(note) note.textContent = suggestionNote(s);
+      setRowNote(t.closest('li'), suggestionNote(s));
     }
     saveSoon();
   };
   wordsEl.onchange = (e) => {
     const t = e.target, id = t.dataset.id, f = t.dataset.f;
-    const w = vocab.words[id];
-    if(!w) return;
     if(f === 'hanzi'){ changeHanzi(list, id, t); return; }
+    const w = editable(id);
+    if(!w) return;
     if(f === 'pinyin'){ w.pinyin = numToMarks(t.value.trim()).slice(0, 80); t.value = w.pinyin; }
     if(f === 'meaning') w.meaning = t.value.trim().slice(0, 120);
+    // Back to the bank's own text: no override needed.
+    const b = BANK_IDS.has(id) && ITEMS.find(x => x.id === id);
+    if(b && (!w.pinyin || w.pinyin === b.pinyin) && (!w.meaning || w.meaning === b.meaning)){
+      delete vocab.words[id];
+    }
     clearTimeout(editSaveTimer);
+    editSaveTimer = null;
     rebuildIndex();
     saveVocab();
+    // Only the note is redrawn: a full redraw here (on blur) would swallow
+    // the tap on the next field.
+    setRowNote(t.closest('li'), rowNote(id));
   };
 
   document.getElementById('edDelete').onclick = () => {
