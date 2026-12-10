@@ -71,6 +71,7 @@ PUT  /api/progress   <- same shape, overwrites (last-write-wins per user)
 GET  /api/vocab      -> { sources: [...], mode, lists: [...], words: {...} }  (see below)
 PUT  /api/vocab      <- same shape, strictly validated (validateVocab)
 GET  /api/dictionary -> { words: [{hanzi, pinyin, meaning}] }  (other users' own words, read-only)
+GET  /api/lookup?q=…[&exact=1] -> { entries: [{hanzi, pinyin, meaning}] }  (HanDeDict, max 5/10)
 GET  /api/health     -> {"ok":true}
 ```
 Backed by flat JSON files, written temp-file + rename: one per user, picked by
@@ -280,10 +281,23 @@ opens the editor in place of the card; "bearbeiten" opens the newest.
   from `CHARS` (`composeFromChars()`: syllable split, one character per
   syllable, at most 3), after the real matches and marked "zusammengesetzt —
   prüfen" — those may not be words at all. No match shows nothing.
+- **External dictionary.** HanDeDict (CC BY-SA 2.0 DE, release 2011-05-28,
+  ~135k entries) as `dict/handedict.tsv.gz`, built by `tools/build-dict.js`
+  (drops proper names and tags, keeps two senses; see `dict/LICENSE`) and
+  searched server-side by `/api/lookup`: hanzi prefix, toneless pinyin
+  prefix, or German word start. It has no frequencies, so "commonness" is
+  the mean log count of words each character occurs in (孩子 beats 伢 for
+  "Kind"). Its hints come after known words, are fetched when typing pauses
+  (`dictLookup()`, cached per query), and are **always labelled** "externes
+  Wörterbuch (HanDeDict)"; fields filled from it stay marked until touched.
+  The editor shows the attribution the licence requires. A data file, not a
+  dependency — `server.js` still only uses the stdlib (`zlib`).
 - **Completion** (`completeRow()`): empty fields of a new word are filled,
   best source first, from own words in other lists, other users' words
   (`GET /api/dictionary`: hanzi/pinyin/German only — no list names, ids,
-  progress or whose word it is; the requester's own file is skipped), then
+  progress or whose word it is; the requester's own file is skipped), the
+  external dictionary (already-fetched results; anything still empty after
+  adding is looked up exactly afterwards, `fillFromDict()`), then
   `CHARS` (single character: pinyin + German; several: pinyin joined from the
   characters, flagged "prüfen" since polyphones make it a guess). Typed
   toneless pinyin that matches a known reading gets its tone marks.

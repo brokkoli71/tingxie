@@ -630,6 +630,10 @@
   }
   .ed-hint:hover:not(:disabled){ background: #fffdf8; }
   .ed-composed .ed-hz{ color: var(--ink-soft); }
+  /* From the external dictionary: says so, in ink rather than jade. */
+  .ed-dict .ed-note{ color: var(--ink-soft); }
+  .ed-credit{ font-family:"JetBrains Mono", monospace; font-size: 10px; color: var(--ink-soft); margin-top: 14px; }
+  .ed-credit a{ color: inherit; }
   .ed-hint:disabled{ opacity: 0.55; cursor: default; }
   /* The list's own rows: inputs that read as text until touched. */
   #edWords .ed-in{ border-color: transparent; background: transparent; }
@@ -2838,6 +2842,32 @@ async function loadSharedWords(){
   if(editing) updateHints();
 }
 
+// ---- External dictionary ---------------------------------------------------
+// HanDeDict (CC BY-SA 2.0 DE), searched on the server (/api/lookup). Always
+// last in line and always labelled as external: it knows ~135k words but has
+// no notion of which are everyday ones, and its German is often clunky.
+const DICT_SRC = 'externes Wörterbuch (HanDeDict)';
+const DICT_FROM = 'aus externem Wörterbuch (HanDeDict)';
+const dictCache = new Map(); // query -> [{hanzi, pinyin, meaning}], or a pending Promise
+
+function dictLookup(q, exact){
+  const key = (exact ? '=' : '') + q;
+  if(dictCache.has(key)) return Promise.resolve(dictCache.get(key));
+  const p = fetch('/api/lookup?q=' + encodeURIComponent(q) + (exact ? '&exact=1' : ''),
+      { headers: Storage.headers() })
+    .then(r => r.ok ? r.json() : { entries: [] })
+    .then(d => Array.isArray(d && d.entries) ? d.entries.filter(e => e && typeof e.hanzi === 'string')
+      .map(e => ({ hanzi: e.hanzi, pinyin: String(e.pinyin || ''), meaning: String(e.meaning || '') })) : [])
+    .catch(() => []);
+  dictCache.set(key, p);
+  return p.then(v => { dictCache.set(key, v); return v; });
+}
+// Synchronous view of the cache: entries already fetched, or none yet.
+function dictCached(q, exact){
+  const v = dictCache.get((exact ? '=' : '') + q);
+  return Array.isArray(v) ? v : [];
+}
+
 // Candidates for one hanzi string, best first: [{pinyin, meaning, src}].
 function completionCandidates(hanzi){
   const out = [];
@@ -2850,6 +2880,8 @@ function completionCandidates(hanzi){
   for(const w of (sharedWords && sharedWords.get(hanzi)) || []){
     out.push({ pinyin: w.pinyin, meaning: w.meaning, src: 'von anderen Lernenden' });
   }
+  const fromDict = dictCached(hanzi, true).concat(dictCached(hanzi)).find(e => e.hanzi === hanzi);
+  if(fromDict) out.push({ pinyin: fromDict.pinyin, meaning: fromDict.meaning, src: DICT_FROM });
   const chars = Array.from(hanzi).filter(c => HANZI_RE.test(c));
   const readings = chars.map(c => CHARS[c] && CHARS[c].py.split(',')[0].trim());
   if(chars.length === 1 && CHARS[chars[0]]){
@@ -2895,6 +2927,7 @@ function completeRow(row){
 const HINT_MAX = 5;
 let hints = [];       // what the hint rows currently show
 let hintLine = null;  // {start, end} of the line they were computed for
+let dictTimer = null;
 
 function knownWords(){
   // Sentence cards aren't list material; they'd crowd out the words.
@@ -3014,11 +3047,21 @@ function updateHints(){
   const nl = v.indexOf('\n', caret);
   const end = nl < 0 ? v.length : nl;
   hintLine = { start, end };
-  hints = hintsForLine(cleanLine(v.slice(start, end)));
+  const line = cleanLine(v.slice(start, end));
+  hints = hintsForLine(line);
+  // Ask the dictionary once typing pauses; redraw if the line is unchanged.
+  const q = dictQuery(line);
+  clearTimeout(dictTimer);
+  if(q && !dictCache.has(q)){
+    dictTimer = setTimeout(() => dictLookup(q).then(() => {
+      const now = document.getElementById('edPaste');
+      if(now && cleanLine(now.value.slice(hintLine.start, hintLine.end)) === line) updateHints();
+    }), 250);
+  }
   const inList = new Set(list.items.map(id => ITEM_BY_ID.get(id)).filter(Boolean).map(it => it.hanzi));
   el.innerHTML = hints.map((w, i) => {
     const here = inList.has(w.hanzi) ? 'schon in der Liste' : '';
-    return `<li><button class="ed-word ed-hint${w.composed ? ' ed-composed' : ''}" data-k="${i}"${here ? ' disabled' : ''}>
+    return `<li><button class="ed-word ed-hint${w.composed ? ' ed-composed' : ''}${w.dict ? ' ed-dict' : ''}" data-k="${i}"${here ? ' disabled' : ''}>
       <span class="ed-hz">${esc(w.hanzi)}</span>
       <span class="ed-py">${esc(w.pinyin)}</span>
       <span class="ed-de">${esc(w.meaning)} <i class="ed-note">${esc(here || w.src)}</i></span>
@@ -3030,8 +3073,29 @@ const cleanLine = (s) => s.replace(/^\s*(\d+[.)、:]?|[-•*·])\s+/, '').trim()
 const PURE_PINYIN = /^[a-zA-ZüÜ:\s'’̀-ͯÀ-ǜ]+$/;
 
 // Known words first, then (for pure pinyin) words spelled from characters.
+// Queries worth sending to the dictionary: hanzi, or 2+ latin letters.
+function dictQuery(line){
+  const m = line.match(HANZI_RUN);
+  if(m && m.index === 0) return m[0];
+  return PURE_PINYIN.test(line) && line.replace(/[^\p{L}]/gu, '').length >= 2 ? line.trim() : '';
+}
+
 function hintsForLine(line){
   const out = hintsFor(line);
+  const q = dictQuery(line);
+  if(q){
+    // Exact pinyin here: 空 kōng and 空 kòng are both worth showing.
+    const plain = (w) => w.hanzi + '\n' + (w.pinyin || '');
+    const have = new Set(out.map(plain));
+    const knownHanzi = new Set(out.map(w => w.hanzi));
+    for(const e of dictCached(q)){
+      if(out.length >= HINT_MAX) break;
+      // A word already known from the bank or a list stands for itself.
+      if(knownHanzi.has(e.hanzi) || have.has(plain(e))) continue;
+      have.add(plain(e));
+      out.push({ hanzi: e.hanzi, pinyin: e.pinyin, meaning: e.meaning, src: DICT_SRC, dict: true });
+    }
+  }
   if(out.length < HINT_MAX && !HANZI_RUN.test(line) && PURE_PINYIN.test(line)){
     const known = new Set(out.map(w => w.hanzi));
     for(const w of composeFromChars(line)){
@@ -3046,7 +3110,8 @@ function hintRow(w){
   return w.bank
     ? { hanzi: w.hanzi, pinyin: w.pinyin, meaning: w.meaning, bank: w.bank }
     : { hanzi: w.hanzi, pinyin: w.pinyin || '', meaning: w.meaning || '',
-        sugg: w.composed ? { pinyin: 'aus Einzelzeichen — prüfen' } : {} };
+        sugg: w.composed ? { pinyin: 'aus Einzelzeichen — prüfen' }
+          : w.dict ? { pinyin: DICT_FROM, meaning: DICT_FROM } : {} };
 }
 
 // A tapped hint goes straight into the list, and its line leaves the box.
@@ -3092,6 +3157,7 @@ function pruneWords(){
 // of being learned twice; an own word already in another list is shared the
 // same way, and a field left empty here doesn't blank what it already has.
 function addRows(list, rows){
+  const gaps = [];
   for(const r of rows){
     if(list.items.length >= LIST_MAX_ITEMS) break;
     const hanzi = r.hanzi.trim().slice(0, 30);
@@ -3109,9 +3175,35 @@ function addRows(list, rows){
       if(r.sugg && Object.keys(r.sugg).length && !old.hanzi) marks.set(id, Object.assign({}, r.sugg));
     }
     if(!list.items.includes(id)) list.items.push(id);
+    const w = vocab.words[id];
+    if(w && (!w.pinyin || !w.meaning)) gaps.push(id);
   }
   rebuildIndex();
   saveVocab();
+  if(gaps.length) fillFromDict(list, gaps);
+}
+
+// Fields nothing local could fill are looked up in the external dictionary
+// afterwards, and marked as coming from there until touched.
+async function fillFromDict(list, ids){
+  let changed = false;
+  for(const id of ids){
+    const w = vocab.words[id];
+    if(!w) continue;
+    const e = (await dictLookup(w.hanzi, true)).find(x => x.hanzi === w.hanzi);
+    if(!e) continue;
+    const s = marks.get(id) || {};
+    for(const f of ['pinyin', 'meaning']){
+      if(!w[f] && e[f]){ w[f] = e[f].slice(0, f === 'pinyin' ? 80 : 120); s[f] = DICT_FROM; changed = true; }
+    }
+    marks.set(id, s);
+  }
+  if(!changed) return;
+  rebuildIndex();
+  saveVocab();
+  // Don't pull a field out from under the learner's fingers.
+  const wordsEl = document.getElementById('edWords');
+  if(editing === list.id && wordsEl && !wordsEl.contains(document.activeElement)) renderWords(list);
 }
 
 // Enter is just a new line; "＋ hinzufügen" (and leaving the list) takes the
@@ -3290,6 +3382,7 @@ function renderEditor(){
       <button class="write-tool ed-danger" id="edDelete">Liste löschen</button>
       <button class="primary-btn" id="edDone">Fertig</button>
     </div>
+    <p class="ed-credit">Vorschläge „externes Wörterbuch“: <a href="https://handedict.zydeo.net/" target="_blank" rel="noopener">HanDeDict</a>, CC BY-SA 2.0 DE — bitte prüfen.</p>
   `;
   renderWords(list);
 

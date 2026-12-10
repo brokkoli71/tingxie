@@ -7,6 +7,7 @@ const http = require('http');
 const fs = require('fs/promises');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 const PORT = Number(process.env.PORT) || 8080;
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
@@ -216,6 +217,111 @@ async function sharedDictionary(ownFile) {
   return { words };
 }
 
+// External dictionary: HanDeDict (CC BY-SA 2.0 DE), prepared by
+// tools/build-dict.js as simplified \t pinyin \t German, sorted. Loaded on
+// first use (~135k entries) and kept in memory; if the file is missing the
+// lookup just answers with nothing.
+const DICT_FILE = path.join(__dirname, 'dict', 'handedict.tsv.gz');
+const LOOKUP_MAX = 5;
+let dict = null;
+function plainPinyin(s) {
+  return s.toLowerCase().normalize('NFD').replace(/u\u0308|ü/g, 'v')
+    .replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
+}
+async function loadDict() {
+  if (dict) return dict;
+  dict = { entries: [], byPinyin: [] };
+  try {
+    const text = zlib.gunzipSync(await fs.readFile(DICT_FILE)).toString('utf8');
+    const charCount = new Map();
+    for (const line of text.split('\n')) {
+      const [hanzi, pinyin, meaning] = line.split('\t');
+      if (!hanzi || !meaning) continue;
+      dict.entries.push({ hanzi, pinyin, meaning, plain: plainPinyin(pinyin), de: meaning.toLowerCase() });
+      for (const c of new Set(hanzi)) charCount.set(c, (charCount.get(c) || 0) + 1);
+    }
+    // HanDeDict has no frequencies. How many words a character occurs in is
+    // a fair stand-in: 子 is in thousands, 伢 in a handful. An entry's score
+    // is the mean log count of its characters, so 孩子 beats 伢 for "Kind".
+    for (const e of dict.entries) {
+      const cs = Array.from(e.hanzi);
+      e.common = cs.reduce((sum, c) => sum + Math.log(charCount.get(c) || 1), 0) / cs.length;
+    }
+    dict.byPinyin = dict.entries.slice().sort((a, b) => (a.plain < b.plain ? -1 : a.plain > b.plain ? 1 : 0));
+  } catch (e) {
+    console.error('dictionary not loaded', e.message);
+  }
+  return dict;
+}
+// First index whose key is >= prefix, in an array sorted by that key.
+function lowerBound(arr, key, prefix) {
+  let lo = 0, hi = arr.length;
+  while (lo < hi) { const mid = (lo + hi) >> 1; if (arr[mid][key] < prefix) lo = mid + 1; else hi = mid; }
+  return lo;
+}
+// q is hanzi (prefix, or exact with `exact`), toneless pinyin (prefix) or
+// German (start of any word). Shortest and exact matches first.
+async function lookup(q, exact) {
+  q = q.trim().slice(0, 40);
+  const d = await loadDict();
+  if (!q || !d.entries.length) return { entries: [] };
+  let found = [];
+  if (/[\u3400-\u9fff]/.test(q)) {
+    for (let i = lowerBound(d.entries, 'hanzi', q); i < d.entries.length && d.entries[i].hanzi.startsWith(q); i++) {
+      if (exact && d.entries[i].hanzi !== q) break;
+      found.push(d.entries[i]);
+      if (found.length >= 2000) break;
+    }
+    // The character itself first, then short and common words with it.
+    found.sort((a, b) => (b.hanzi === q) - (a.hanzi === q) || a.hanzi.length - b.hanzi.length || b.common - a.common);
+  } else {
+    let pinyinExact = [], pinyinPrefix = [], german = [];
+    const py = plainPinyin(q);
+    if (py.length >= 2 && /^[a-zA-Züv:\s'’\u0300-\u036f\u00c0-\u01dc]+$/.test(q)) {
+      const hits = [];
+      for (let i = lowerBound(d.byPinyin, 'plain', py); i < d.byPinyin.length && d.byPinyin[i].plain.startsWith(py); i++) {
+        hits.push(d.byPinyin[i]);
+        if (hits.length >= 2000) break;
+      }
+      // Whole reading first ("kong" → 空 before 空中), then common ones.
+      hits.sort((a, b) => (b.plain === py) - (a.plain === py) || b.common - a.common);
+      pinyinExact = hits.filter((e) => e.plain === py).slice(0, 50);
+      pinyinPrefix = hits.filter((e) => e.plain !== py).slice(0, 50);
+    }
+    const de = q.toLowerCase().replace(/\s+/g, ' ');
+    if (de.length >= 3) {
+      const re = new RegExp('(^|[^\\p{L}])' + de.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'u');
+      const whole = new RegExp('(^|[^\\p{L}])' + de.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '($|[^\\p{L}])', 'u');
+      const hits = [];
+      for (const e of d.entries) if (re.test(e.de)) hits.push(e);
+      // Best: a sense that is exactly the word ("Kind" in "Kind, Kinder");
+      // then the word whole in the first sense, whole anywhere, as a prefix
+      // ("Kindergarten"). Within a tier, the more common characters win.
+      const tier = (e) => {
+        if (e.de.split(/[;,]/).some((x) => x.trim() === de)) return 0;
+        return whole.test(e.de.split(';')[0]) ? 1 : whole.test(e.de) ? 2 : 3;
+      };
+      for (const e of hits) e.tier = tier(e);
+      hits.sort((a, b) => a.tier - b.tier || b.common - a.common);
+      german = hits.slice(0, 50);
+    }
+    // Latin input is pinyin or German. A whole reading ("kong") and a clear
+    // German word ("Hund") both beat a mere pinyin start (hun… for "Hund").
+    found = [...pinyinExact, ...german.filter((e) => e.tier <= 1),
+      ...pinyinPrefix, ...german.filter((e) => e.tier > 1)];
+  }
+  const seen = new Set();
+  const entries = [];
+  for (const e of found) {
+    const key = e.hanzi + '\t' + e.pinyin;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    entries.push({ hanzi: e.hanzi, pinyin: e.pinyin, meaning: e.meaning });
+    if (entries.length >= (exact ? 10 : LOOKUP_MAX)) break;
+  }
+  return { entries };
+}
+
 // Constant-time compare, so a wrong token leaks nothing through response timing.
 function tokenOk(supplied) {
   const a = Buffer.from(String(supplied || ''));
@@ -235,6 +341,11 @@ async function handleApi(req, res, url) {
 
   if (url.pathname === '/api/tts') {
     return proxyTts(req, res, url);
+  }
+
+  if (url.pathname === '/api/lookup') {
+    if (req.method !== 'GET') return sendJson(res, 405, { error: 'method not allowed' });
+    return sendJson(res, 200, await lookup(url.searchParams.get('q') || '', url.searchParams.has('exact')));
   }
 
   if (url.pathname === '/api/dictionary') {

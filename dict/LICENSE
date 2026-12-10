@@ -1,0 +1,12 @@
+dict/handedict.tsv.gz is derived from HanDeDict, the free Chinese-German
+dictionary (release 2011-05-28, file handedict_nb.u8; project home
+http://www.handedict.de, continued at https://handedict.zydeo.net/).
+
+The content of the dictionary files is licensed under a Creative Commons
+Attribution-ShareAlike 2.0 Germany License:
+http://creativecommons.org/licenses/by-sa/2.0/de/
+
+Changes made by tools/build-dict.js: traditional characters and proper names
+dropped, pinyin converted from tone numbers to tone marks, grammar/topic tags,
+"(u.E.)" and register notes removed, HTML entities decoded, only the first two
+senses kept. This derived file is distributed under the same licence.
