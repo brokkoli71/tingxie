@@ -245,32 +245,50 @@ breakdown.
 ## User lists
 
 "＋ Liste" in the details panel creates a list (default name "Lektion n") and
-opens the editor in place of the card; "bearbeiten" opens the newest. Words
-come in through one paste box, parsed by `parsePaste()`: one word per line,
-hanzi + pinyin (tone marks, tone numbers → marks, or toneless) + German, and
-also OCR-style tables where hanzi, pinyin and German land on consecutive lines.
-Pinyin vs. German is decided by syllable count (`PINYIN_SYLLABLES`) matching
-the character count, falling back to tone-marked tokens. Everything goes to an
-editable preview first. A word that exists in the bank keeps the **bank id**,
-so it shares one progress history instead of being learned twice. Own words
-get `u…` ids; deleting a list prunes words no list references (their progress
-stays in the file, unscheduled). **Completion** (`completeRow()`): empty fields in the preview are filled,
-best source first, from own words in other lists, other users' words
-(`GET /api/dictionary`: hanzi/pinyin/German only — no list names, ids,
-progress or whose word it is; the requester's own file is skipped), then
-`CHARS` (single character: pinyin + German; several: pinyin joined from the
-characters, flagged "prüfen" since polyphones make it a guess). Typed toneless
-pinyin that matches a known reading gets its tone marks. Filled fields are
-suggestions — dashed jade border, source named under the row — until touched.
-An own word already in another list keeps its id, and an empty field on
-re-adding never blanks the stored value. While typing, the line under the
-caret is looked up live (`hintsFor()`: hanzi prefix, or toneless pinyin
-prefix for typing without a Chinese keyboard) against bank words, own words
-and other users' words; matches show under the box ("schon in der Liste"
-greyed out), one tap moves the word into the preview and drops the line.
-No match shows nothing, so typing on costs nothing. The intended "scanner" is the phone's own
-text recognition (Live Text / Google Lens) pasting into this box — no OCR in
-the app.
+opens the editor in place of the card; "bearbeiten" opens the newest.
+**No confirm steps, everything saves itself** — no "prüfen", no preview, no
+"übernehmen":
+
+- **Adding.** One box below the list. A typed line goes into the list on Enter
+  (`takeLines()`); a paste goes in whole. Parsing is `parsePaste()`: one word
+  per line, hanzi + pinyin (tone marks, tone numbers → marks, or toneless) +
+  German, and also OCR-style tables where hanzi, pinyin and German land on
+  consecutive lines — which is why a paste is never split line by line.
+  Pinyin vs. German is decided by syllable count (`PINYIN_SYLLABLES`)
+  matching the character count, falling back to tone-marked tokens. A
+  pure-pinyin line takes its first hint on Enter, or stays in the box if
+  there is none. "Fertig" and switching lists add whatever is still in the
+  box (`flushPending()`), so the last word typed isn't lost.
+- **Hints while typing.** The line under the caret is looked up live
+  (`hintsFor()`: hanzi prefix, or toneless pinyin prefix for typing without
+  a Chinese keyboard) against bank words, own words and other users' words;
+  matches show under the box ("schon in der Liste" greyed out), one tap adds
+  the word and drops the line. Pure pinyin nobody has entered yet is spelled
+  from `CHARS` (`composeFromChars()`: syllable split, one character per
+  syllable, at most 3), after the real matches and marked "zusammengesetzt —
+  prüfen" — those may not be words at all. No match shows nothing.
+- **Completion** (`completeRow()`): empty fields of a new word are filled,
+  best source first, from own words in other lists, other users' words
+  (`GET /api/dictionary`: hanzi/pinyin/German only — no list names, ids,
+  progress or whose word it is; the requester's own file is skipped), then
+  `CHARS` (single character: pinyin + German; several: pinyin joined from the
+  characters, flagged "prüfen" since polyphones make it a guess). Typed
+  toneless pinyin that matches a known reading gets its tone marks.
+- **Editing.** Own words are inputs right in the list; edits save debounced
+  while typing and at once on leaving the field. Filled-in fields stay marked
+  as suggestions (dashed jade border, source named under the row) until
+  touched; the marks (`marks`) live in memory only — the vocab file has no
+  room for them and doesn't need it. A corrected hanzi that is a bank word or
+  another own word repoints the list there; otherwise it is completed afresh.
+  Bank words are read-only (they're shared), × removes.
+
+A word that exists in the bank keeps the **bank id**, so it shares one
+progress history instead of being learned twice; an own word in several lists
+is one word, and an empty field on re-adding never blanks the stored value.
+Own words get `u…` ids; deleting a list prunes words no list references (their
+progress stays in the file, unscheduled). The intended "scanner" is the
+phone's own text recognition (Live Text / Google Lens) pasting into this box —
+no OCR in the app.
 
 ## Example sentences (`EXAMPLES`)
 

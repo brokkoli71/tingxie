@@ -622,6 +622,7 @@
     cursor: pointer;
   }
   .ed-hint:hover:not(:disabled){ background: #fffdf8; }
+  .ed-composed .ed-hz{ color: var(--ink-soft); }
   .ed-hint:disabled{ opacity: 0.55; cursor: default; }
   .ed-src{ flex-basis: 100%; order: 4; font-family:"JetBrains Mono", monospace; font-size: 10.5px; color: var(--jade); }
   .ed-in{ font-size: 16px; padding: 5px 7px; }
@@ -640,8 +641,6 @@
   }
   .ed-empty{ color: var(--ink-soft); font-style: italic; padding: 6px 0; }
   .ed-paste{ min-height: 80px; }
-  .ed-gap{ margin-top: 16px; }
-  .write-tool.ed-ok{ border-color: var(--jade); color: var(--jade); margin-left: auto; }
   .ed-foot{ display:flex; gap: 10px; align-items:center; margin-top: 22px; }
   .ed-foot .primary-btn{ flex: 1; }
   .write-tool.ed-danger{ border-color: var(--seal); color: var(--seal-dark); }
@@ -2714,17 +2713,15 @@ function strokeFallback(card){
 }
 
 // ---- List editor -----------------------------------------------------------
-// Replaces the card while open; "Fertig" returns to practice. Words come in
-// through one paste box: typed, or text copied from a photo of the textbook
-// (Live Text / Google Lens), then checked in an editable preview.
-let editing = null;  // id of the list being edited
-let preview = [];    // parsed rows awaiting "übernehmen"
-let pasteDraft = ''; // survives re-renders of the editor
+// Replaces the card while open; "Fertig" returns to practice. Nothing needs
+// confirming: a line goes into the list on Enter (or as a paste, e.g. text
+// copied from a photo of the textbook via Live Text / Google Lens), the
+// list's own words are edited in place, and every change saves itself.
+let editing = null;     // id of the list being edited
+let marks = new Map();  // own word id -> {field: source} still unconfirmed; this session only
 
 function openEditor(listId){
   editing = listId;
-  preview = [];
-  pasteDraft = '';
   setDetails(false);
   loadSharedWords();
   render();
@@ -2736,7 +2733,7 @@ function openEditor(listId){
 // other lists, words other learners typed in (/api/dictionary), then the
 // character table. Bank words are handled by parsePaste and stay locked.
 // Filled fields are suggestions: marked, editable, and named by source, so a
-// wrong reading gets caught in the preview rather than drilled for weeks.
+// wrong reading gets caught in the list rather than drilled for weeks.
 let sharedWords = null; // hanzi -> [{pinyin, meaning}], from other users
 
 async function loadSharedWords(){
@@ -2757,9 +2754,7 @@ async function loadSharedWords(){
     sharedWords = null; // try again next time the editor opens
     return;
   }
-  // Rows parsed before the answer arrived get a second pass.
-  if(editing && preview.some(r => !r.bank && completeRow(r))) renderEditor();
-  else if(editing) updateHints();
+  if(editing) updateHints();
 }
 
 // Candidates for one hanzi string, best first: [{pinyin, meaning, src}].
@@ -2861,6 +2856,63 @@ function hintsFor(line){
     .slice(0, HINT_MAX).map(x => x.w);
 }
 
+// Pinyin nobody has entered yet ("nihao") is spelled from the character
+// table, like a tiny input method: split into syllables that have characters,
+// one character per syllable. Readings are first-guess and the word may not
+// exist, so these come last and are marked as made up.
+const COMPOSE_MAX = 3;
+let charsBySyllable = null; // toneless syllable -> [{zi, py}], CHARS order
+function syllableIndex(){
+  if(charsBySyllable) return charsBySyllable;
+  charsBySyllable = new Map();
+  for(const [zi, c] of Object.entries(CHARS)){
+    for(const py of c.py.split(',').map(x => x.trim()).filter(Boolean)){
+      const key = plainPinyin(py);
+      if(!charsBySyllable.has(key)) charsBySyllable.set(key, []);
+      charsBySyllable.get(key).push({ zi, py });
+    }
+  }
+  return charsBySyllable;
+}
+
+function composeFromChars(line){
+  const idx = syllableIndex();
+  const plain = plainPinyin(line);
+  if(plain.length < 2) return [];
+  // Every way to cut the string into indexed syllables, fewest pieces first.
+  const cuts = [];
+  (function walk(at, acc){
+    if(cuts.length >= 20) return;
+    if(at === plain.length){ cuts.push(acc); return; }
+    for(let end = Math.min(plain.length, at + 6); end > at; end--){
+      const syl = plain.slice(at, end);
+      if(idx.has(syl)) walk(end, acc.concat([syl]));
+    }
+  })(0, []);
+  cuts.sort((a, b) => a.length - b.length);
+  // Typed tone marks narrow the readings down.
+  const typed = TONED.test(line) ? line.toLowerCase().replace(/[^a-zāáǎàēéěèīíǐìōóǒòūúǔùǖǘǚǜü]/g, '') : '';
+  const out = [];
+  for(const cut of cuts){
+    let combos = [{ hanzi: '', pinyin: [] }];
+    for(const syl of cut){
+      const next = [];
+      for(const c of combos) for(const ch of idx.get(syl)){
+        if(next.length >= 12) break;
+        next.push({ hanzi: c.hanzi + ch.zi, pinyin: c.pinyin.concat([ch.py]) });
+      }
+      combos = next;
+    }
+    for(const c of combos){
+      const pinyin = c.pinyin.join(' ');
+      if(typed && pinyin.replace(/\s/g, '') !== typed) continue;
+      out.push({ hanzi: c.hanzi, pinyin, meaning: '', src: 'zusammengesetzt — prüfen', composed: true });
+      if(out.length >= COMPOSE_MAX) return out;
+    }
+  }
+  return out;
+}
+
 function updateHints(){
   const ta = document.getElementById('edPaste');
   const el = document.getElementById('edHints');
@@ -2871,13 +2923,11 @@ function updateHints(){
   const nl = v.indexOf('\n', caret);
   const end = nl < 0 ? v.length : nl;
   hintLine = { start, end };
-  hints = hintsFor(v.slice(start, end).replace(/^\s*(\d+[.)、:]?|[-•*·])\s+/, '').trim());
+  hints = hintsForLine(cleanLine(v.slice(start, end)));
   const inList = new Set(list.items.map(id => ITEM_BY_ID.get(id)).filter(Boolean).map(it => it.hanzi));
-  const inPreview = new Set(preview.map(r => r.hanzi));
   el.innerHTML = hints.map((w, i) => {
-    const here = inList.has(w.hanzi) ? 'schon in der Liste'
-      : inPreview.has(w.hanzi) ? 'schon in der Vorschau' : '';
-    return `<li><button class="ed-word ed-hint" data-k="${i}"${here ? ' disabled' : ''}>
+    const here = inList.has(w.hanzi) ? 'schon in der Liste' : '';
+    return `<li><button class="ed-word ed-hint${w.composed ? ' ed-composed' : ''}" data-k="${i}"${here ? ' disabled' : ''}>
       <span class="ed-hz">${esc(w.hanzi)}</span>
       <span class="ed-py">${esc(w.pinyin)}</span>
       <span class="ed-de">${esc(w.meaning)} <i class="ed-note">${esc(here || w.src)}</i></span>
@@ -2885,30 +2935,47 @@ function updateHints(){
   }).join('');
 }
 
-// A tapped hint goes straight into the preview, and its line leaves the box.
+const cleanLine = (s) => s.replace(/^\s*(\d+[.)、:]?|[-•*·])\s+/, '').trim();
+const PURE_PINYIN = /^[a-zA-ZüÜ:\s'’̀-ͯÀ-ǜ]+$/;
+
+// Known words first, then (for pure pinyin) words spelled from characters.
+function hintsForLine(line){
+  const out = hintsFor(line);
+  if(out.length < HINT_MAX && !HANZI_RUN.test(line) && PURE_PINYIN.test(line)){
+    const known = new Set(out.map(w => w.hanzi));
+    for(const w of composeFromChars(line)){
+      if(out.length >= HINT_MAX) break;
+      if(!known.has(w.hanzi)){ known.add(w.hanzi); out.push(w); }
+    }
+  }
+  return out;
+}
+
+function hintRow(w){
+  return w.bank
+    ? { hanzi: w.hanzi, pinyin: w.pinyin, meaning: w.meaning, bank: w.bank }
+    : { hanzi: w.hanzi, pinyin: w.pinyin || '', meaning: w.meaning || '',
+        sugg: w.composed ? { pinyin: 'aus Einzelzeichen — prüfen' } : {} };
+}
+
+// A tapped hint goes straight into the list, and its line leaves the box.
 function takeHint(k){
   const w = hints[k];
   const ta = document.getElementById('edPaste');
-  if(!w || !ta || !hintLine) return;
-  if(!preview.some(r => r.hanzi === w.hanzi)){
-    preview.push(w.bank
-      ? { hanzi: w.hanzi, pinyin: w.pinyin, meaning: w.meaning, bank: w.bank }
-      : { hanzi: w.hanzi, pinyin: w.pinyin || '', meaning: w.meaning || '', sugg: {} });
-  }
+  const list = vocab.lists.find(l => l.id === editing);
+  if(!w || !ta || !hintLine || !list) return;
+  addRows(list, [hintRow(w)]);
   const v = ta.value;
-  const cut = v.slice(0, hintLine.start) + v.slice(hintLine.end).replace(/^\n/, '');
-  pasteDraft = cut;
-  ta.value = cut;
-  renderEditor();
-  const again = document.getElementById('edPaste');
-  again.focus();
-  again.setSelectionRange(hintLine.start, hintLine.start);
+  ta.value = v.slice(0, hintLine.start) + v.slice(hintLine.end).replace(/^\n/, '');
+  ta.focus();
+  ta.setSelectionRange(hintLine.start, hintLine.start);
+  renderWords(list);
   updateHints();
 }
 
 // "Pinyin + Deutsch aus „Lektion 2“" — one line under a completed row.
-function suggestionNote(row){
-  const s = row.sugg || {};
+function suggestionNote(sugg){
+  const s = sugg || {};
   if(s.pinyin && s.pinyin === s.meaning) return `Pinyin + Deutsch ${s.pinyin}`;
   return [s.pinyin && `Pinyin ${s.pinyin}`, s.meaning && `Deutsch ${s.meaning}`]
     .filter(Boolean).join(' · ');
@@ -2927,141 +2994,226 @@ function pruneWords(){
   rebuildIndex();
 }
 
+// Adds parsed or picked rows to the list and saves. Bank words keep their id,
+// so a lesson word that is also in HSK1 shares one progress history instead
+// of being learned twice; an own word already in another list is shared the
+// same way, and a field left empty here doesn't blank what it already has.
+function addRows(list, rows){
+  for(const r of rows){
+    if(list.items.length >= LIST_MAX_ITEMS) break;
+    const hanzi = r.hanzi.trim().slice(0, 30);
+    if(!hanzi || !countHanzi(hanzi)) continue;
+    let id = bankIdFor(hanzi);
+    if(!id){
+      if(!r.sugg) completeRow(r);
+      id = Object.keys(vocab.words).find(k => vocab.words[k].hanzi === hanzi) || newId('u');
+      const old = vocab.words[id] || {};
+      vocab.words[id] = {
+        hanzi,
+        pinyin: numToMarks(r.pinyin.trim()).slice(0, 80) || old.pinyin || '',
+        meaning: r.meaning.trim().slice(0, 120) || old.meaning || '',
+      };
+      if(r.sugg && Object.keys(r.sugg).length && !old.hanzi) marks.set(id, Object.assign({}, r.sugg));
+    }
+    if(!list.items.includes(id)) list.items.push(id);
+  }
+  rebuildIndex();
+  saveVocab();
+}
+
+// The box takes finished lines only: Enter (or a newline on the phone) sends
+// the line above it to the list; a paste goes in whole, since OCR tables put
+// hanzi, pinyin and German on separate lines. A pure-pinyin line takes its
+// first hint — it can't become a word otherwise — and stays put if there is
+// none, so it can be fixed.
+function takeLines(e){
+  const ta = e.target;
+  const list = vocab.lists.find(l => l.id === editing);
+  if(!list) return;
+  const pasted = e.inputType === 'insertFromPaste' || e.inputType === 'insertFromDrop';
+  const v = ta.value;
+  if(!pasted && !v.includes('\n')){ updateHints(); return; }
+  let done = v, rest = '';
+  if(!pasted){
+    const cut = v.lastIndexOf('\n');
+    done = v.slice(0, cut);
+    rest = v.slice(cut + 1);
+  }
+  const rows = [];
+  const keep = [];
+  if(pasted) rows.push(...parsePaste(done));
+  else for(const raw of done.split('\n')){
+    const line = cleanLine(raw);
+    if(!line) continue;
+    if(HANZI_RUN.test(line)){ rows.push(...parsePaste(line)); continue; }
+    const first = PURE_PINYIN.test(line) && hintsForLine(line)[0];
+    if(first) rows.push(hintRow(first));
+    else keep.push(raw);
+  }
+  addRows(list, rows);
+  ta.value = keep.concat(rest ? [rest] : []).join('\n');
+  renderWords(list);
+  updateHints();
+}
+
+// Whatever is still in the box when leaving the list goes in as well.
+function flushPending(list){
+  const ta = document.getElementById('edPaste');
+  if(ta && ta.value.trim()) addRows(list, parsePaste(ta.value));
+  if(ta) ta.value = '';
+}
+
+function wordRow(id){
+  const it = ITEM_BY_ID.get(id);
+  if(!it) return '';
+  if(!it.custom) return `<li class="ed-word">
+      <span class="ed-hz">${esc(it.hanzi)}</span>
+      <span class="ed-py">${esc(it.pinyin)}</span>
+      <span class="ed-de">${esc(it.meaning)} <i class="ed-note">Wortbank</i></span>
+      <button class="ed-x" data-id="${esc(id)}" aria-label="Entfernen">×</button>
+    </li>`;
+  const s = marks.get(id) || {};
+  const note = suggestionNote(s);
+  return `<li class="ed-word ed-prev">
+      <input class="ed-in ed-hz" data-id="${esc(id)}" data-f="hanzi" value="${esc(it.hanzi)}" aria-label="Hanzi">
+      <input class="ed-in ed-py${s.pinyin ? ' ed-sugg' : ''}" data-id="${esc(id)}" data-f="pinyin" value="${esc(it.pinyin)}" placeholder="pinyin" aria-label="Pinyin">
+      <input class="ed-in ed-de${s.meaning ? ' ed-sugg' : ''}" data-id="${esc(id)}" data-f="meaning" value="${esc(it.meaning)}" placeholder="deutsch" aria-label="Deutsch">
+      <button class="ed-x" data-id="${esc(id)}" aria-label="Entfernen">×</button>
+      ${note ? `<span class="ed-src">${esc(note)}</span>` : ''}
+    </li>`;
+}
+
+// Only the word list is redrawn while typing, so the box keeps focus and the
+// phone keyboard stays open.
+function renderWords(list){
+  const el = document.getElementById('edWords');
+  const count = document.getElementById('edCount');
+  if(!el) return;
+  el.innerHTML = list.items.map(wordRow).join('') || '<li class="ed-empty">Noch leer.</li>';
+  if(count) count.textContent = `${list.items.length} ${list.items.length === 1 ? 'Wort' : 'Wörter'}`;
+}
+
+// Edits save themselves: debounced while typing, at once on leaving a field.
+let editSaveTimer = null;
+function saveSoon(){
+  clearTimeout(editSaveTimer);
+  editSaveTimer = setTimeout(() => { rebuildIndex(); saveVocab(); }, 600);
+}
+
+// A corrected hanzi may turn the word into a bank word or another own word
+// (then the list points there), or else is completed afresh.
+function changeHanzi(list, id, input){
+  const hanzi = input.value.trim().slice(0, 30);
+  const w = vocab.words[id];
+  if(!w || hanzi === w.hanzi) return;
+  if(!hanzi || !countHanzi(hanzi)){ input.value = w.hanzi; return; }
+  const other = bankIdFor(hanzi)
+    || Object.keys(vocab.words).find(k => k !== id && vocab.words[k].hanzi === hanzi);
+  if(other){
+    list.items = list.items.includes(other)
+      ? list.items.filter(x => x !== id)
+      : list.items.map(x => x === id ? other : x);
+    marks.delete(id);
+    pruneWords();
+  }else{
+    const row = { hanzi, pinyin: w.pinyin, meaning: w.meaning, sugg: marks.get(id) || {} };
+    completeRow(row);
+    Object.assign(w, { hanzi, pinyin: row.pinyin, meaning: row.meaning });
+    marks.set(id, row.sugg);
+    rebuildIndex();
+  }
+  saveVocab();
+  renderWords(list);
+}
+
 function renderEditor(){
   const cardEl = document.getElementById('card');
   const list = vocab.lists.find(l => l.id === editing);
   if(!list){ editing = null; render(); return; }
-  const draftEl = document.getElementById('edPaste');
-  if(draftEl) pasteDraft = draftEl.value;
 
+  // A redraw from elsewhere (sync, deck change) keeps a half-typed line.
+  const oldBox = document.getElementById('edPaste');
+  const draft = oldBox && oldBox.dataset.list === list.id ? oldBox.value : '';
   const options = listsByAge().map(l =>
     `<option value="${esc(l.id)}"${l.id === list.id ? ' selected' : ''}>${esc(l.name)}</option>`).join('');
-  const rows = list.items.map(id => {
-    const it = ITEM_BY_ID.get(id);
-    if(!it) return '';
-    return `<li class="ed-word">
-      <span class="ed-hz">${esc(it.hanzi)}</span>
-      <span class="ed-py">${esc(it.pinyin)}</span>
-      <span class="ed-de">${esc(it.meaning)}</span>
-      <button class="ed-x" data-id="${esc(id)}" aria-label="Entfernen">×</button>
-    </li>`;
-  }).join('');
-  const previewRows = preview.map((r, i) => r.bank
-    ? `<li class="ed-word ed-prev">
-        <span class="ed-hz">${esc(r.hanzi)}</span>
-        <span class="ed-py">${esc(r.pinyin)}</span>
-        <span class="ed-de">${esc(r.meaning)} <i class="ed-note">aus der Wortbank</i></span>
-        <button class="ed-x" data-i="${i}" aria-label="Verwerfen">×</button>
-      </li>`
-    : `<li class="ed-word ed-prev">
-        <input class="ed-in ed-hz" data-i="${i}" data-f="hanzi" value="${esc(r.hanzi)}" aria-label="Hanzi">
-        <input class="ed-in ed-py${r.sugg && r.sugg.pinyin ? ' ed-sugg' : ''}" data-i="${i}" data-f="pinyin" value="${esc(r.pinyin)}" placeholder="pinyin" aria-label="Pinyin">
-        <input class="ed-in ed-de${r.sugg && r.sugg.meaning ? ' ed-sugg' : ''}" data-i="${i}" data-f="meaning" value="${esc(r.meaning)}" placeholder="deutsch" aria-label="Deutsch">
-        <button class="ed-x" data-i="${i}" aria-label="Verwerfen">×</button>
-        ${suggestionNote(r) ? `<span class="ed-src">${esc(suggestionNote(r))}</span>` : ''}
-      </li>`).join('');
-
   cardEl.innerHTML = `
     <div class="tag">Meine Listen</div>
     <div class="ed-top">
       ${vocab.lists.length > 1 ? `<select class="ed-select" id="edList" aria-label="Liste wählen">${options}</select>` : ''}
       <input class="ed-name" id="edName" maxlength="40" value="${esc(list.name)}" aria-label="Name der Liste">
     </div>
-    <div class="grid-label">${list.items.length} ${list.items.length === 1 ? 'Wort' : 'Wörter'}</div>
-    <ul class="ed-words" id="edWords">${rows || '<li class="ed-empty">Noch leer.</li>'}</ul>
+    <div class="grid-label" id="edCount"></div>
+    <ul class="ed-words" id="edWords"></ul>
 
-    <div class="grid-label">Wörter einfügen — eins pro Zeile, z. B. „你好 ni3 hao3 Hallo“. Text aus einem Foto der Vokabelliste geht auch.</div>
-    <textarea class="grid-paper ed-paste" id="edPaste" rows="3"
+    <div class="grid-label">Neues Wort — eintippen und Enter, z. B. „你好 ni3 hao3 Hallo“ oder nur „nihao“. Text aus einem Foto der Vokabelliste einfügen geht auch.</div>
+    <textarea class="grid-paper ed-paste" id="edPaste" rows="2"
       autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
       placeholder="你好 nǐ hǎo Hallo"></textarea>
     <ul class="ed-words ed-hints" id="edHints" aria-label="Schon bekannt"></ul>
-    <div class="write-bar"><button class="write-tool" id="edParse">prüfen</button></div>
-
-    ${preview.length ? `
-      <div class="grid-label ed-gap">Vorschau — bitte kontrollieren</div>
-      <ul class="ed-words" id="edPreview">${previewRows}</ul>
-      <div class="write-bar">
-        <button class="write-tool" id="edDiscard">verwerfen</button>
-        <button class="write-tool ed-ok" id="edAdd">${preview.length} übernehmen</button>
-      </div>` : ''}
 
     <div class="ed-foot">
       <button class="write-tool ed-danger" id="edDelete">Liste löschen</button>
       <button class="primary-btn" id="edDone">Fertig</button>
     </div>
   `;
+  renderWords(list);
+
   const pasteEl = document.getElementById('edPaste');
-  pasteEl.value = pasteDraft;
+  pasteEl.value = draft;
+  pasteEl.dataset.list = list.id;
+  pasteEl.oninput = takeLines;
   // keyup/click catch caret moves that change the line without an input.
-  pasteEl.oninput = pasteEl.onkeyup = pasteEl.onclick = updateHints;
+  pasteEl.onkeyup = pasteEl.onclick = updateHints;
   document.getElementById('edHints').onclick = (e) => {
     const b = e.target.closest('.ed-hint');
     if(b && !b.disabled) takeHint(Number(b.dataset.k));
   };
 
   const sel = document.getElementById('edList');
-  if(sel) sel.onchange = () => { editing = sel.value; preview = []; pasteDraft = ''; renderEditor(); };
+  if(sel) sel.onchange = () => { flushPending(list); editing = sel.value; renderEditor(); };
   document.getElementById('edName').onchange = (e) => {
     const name = e.target.value.trim().slice(0, 40);
     if(name){ list.name = name; saveVocab(); renderSourceChips(); }
     else e.target.value = list.name;
   };
-  document.getElementById('edWords').onclick = (e) => {
+
+  const wordsEl = document.getElementById('edWords');
+  wordsEl.onclick = (e) => {
     const b = e.target.closest('.ed-x');
     if(!b) return;
     list.items = list.items.filter(x => x !== b.dataset.id);
     pruneWords();
     saveVocab();
-    render();
+    renderWords(list);
+    updateHints();
   };
-  document.getElementById('edParse').onclick = () => {
-    const rows = parsePaste(document.getElementById('edPaste').value);
-    const known = new Set(preview.map(r => r.hanzi));
-    for(const r of rows) if(!known.has(r.hanzi)){
-      known.add(r.hanzi);
-      if(!r.bank) completeRow(r);
-      preview.push(r);
+  wordsEl.oninput = (e) => {
+    const t = e.target, id = t.dataset.id, f = t.dataset.f;
+    const w = vocab.words[id];
+    if(!w || (f !== 'pinyin' && f !== 'meaning')) return;
+    w[f] = t.value.slice(0, f === 'pinyin' ? 80 : 120);
+    // Touched means confirmed: it is the learner's value now.
+    const s = marks.get(id);
+    if(s && s[f]){
+      delete s[f];
+      t.classList.remove('ed-sugg');
+      const note = t.parentNode.querySelector('.ed-src');
+      if(note) note.textContent = suggestionNote(s);
     }
-    document.getElementById('edPaste').value = '';
-    pasteDraft = '';
-    renderEditor();
+    saveSoon();
   };
-  const prevEl = document.getElementById('edPreview');
-  if(prevEl){
-    prevEl.oninput = (e) => {
-      const t = e.target;
-      if(!t.dataset.f) return;
-      const row = preview[Number(t.dataset.i)];
-      row[t.dataset.f] = t.value;
-      // Touched means confirmed: it is the learner's value now.
-      if(row.sugg && row.sugg[t.dataset.f]){
-        delete row.sugg[t.dataset.f];
-        t.classList.remove('ed-sugg');
-        const note = t.parentNode.querySelector('.ed-src');
-        if(note) note.textContent = suggestionNote(row);
-      }
-    };
-    // A corrected hanzi gets completed afresh (or becomes a bank word).
-    prevEl.onchange = (e) => {
-      const t = e.target;
-      if(t.dataset.f !== 'hanzi') return;
-      const i = Number(t.dataset.i);
-      const row = preview[i];
-      const hanzi = row.hanzi.trim();
-      const b = ITEMS.find(it => it.hanzi === hanzi);
-      if(b) preview[i] = { hanzi: b.hanzi, pinyin: b.pinyin, meaning: b.meaning, bank: b.id };
-      else completeRow(row);
-      renderEditor();
-    };
-    prevEl.onclick = (e) => {
-      const b = e.target.closest('.ed-x');
-      if(!b) return;
-      preview.splice(Number(b.dataset.i), 1);
-      renderEditor();
-    };
-    document.getElementById('edDiscard').onclick = () => { preview = []; renderEditor(); };
-    document.getElementById('edAdd').onclick = () => { commitPreview(list); render(); };
-  }
+  wordsEl.onchange = (e) => {
+    const t = e.target, id = t.dataset.id, f = t.dataset.f;
+    const w = vocab.words[id];
+    if(!w) return;
+    if(f === 'hanzi'){ changeHanzi(list, id, t); return; }
+    if(f === 'pinyin'){ w.pinyin = numToMarks(t.value.trim()).slice(0, 80); t.value = w.pinyin; }
+    if(f === 'meaning') w.meaning = t.value.trim().slice(0, 120);
+    clearTimeout(editSaveTimer);
+    rebuildIndex();
+    saveVocab();
+  };
+
   document.getElementById('edDelete').onclick = () => {
     if(!confirm(`Liste „${list.name}“ löschen? Der Lernstand der Wörter bleibt gespeichert.`)) return;
     vocab.lists = vocab.lists.filter(l => l.id !== list.id);
@@ -3072,37 +3224,10 @@ function renderEditor(){
     afterDeckChange();
   };
   document.getElementById('edDone').onclick = () => {
+    flushPending(list);
     editing = null;
-    preview = [];
-    pasteDraft = '';
     afterDeckChange();
   };
-}
-
-function commitPreview(list){
-  for(const r of preview){
-    if(list.items.length >= LIST_MAX_ITEMS) break;
-    const hanzi = r.hanzi.trim().slice(0, 30);
-    if(!hanzi || !countHanzi(hanzi)) continue;
-    // Bank words keep their id, so a lesson word that is also in HSK1
-    // shares one progress history instead of being learned twice.
-    let id = bankIdFor(hanzi);
-    if(!id){
-      id = Object.keys(vocab.words).find(k => vocab.words[k].hanzi === hanzi) || newId('u');
-      // An own word already in another list is shared, not duplicated; a
-      // field left empty here doesn't blank what the other list has.
-      const old = vocab.words[id] || {};
-      vocab.words[id] = {
-        hanzi,
-        pinyin: numToMarks(r.pinyin.trim()).slice(0, 80) || old.pinyin || '',
-        meaning: r.meaning.trim().slice(0, 120) || old.meaning || '',
-      };
-    }
-    if(!list.items.includes(id)) list.items.push(id);
-  }
-  preview = [];
-  rebuildIndex();
-  saveVocab();
 }
 
 // ---- Paste parser ----------------------------------------------------------
