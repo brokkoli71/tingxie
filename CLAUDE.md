@@ -156,8 +156,9 @@ dependency-free.
 // shows stroke order plus "Herkunft noch nicht erfasst".
 { '好': { py: 'hǎo', de: 'gut', kind: 'Sinnzeichen',
           parts: [['女','Frau'], ['子','Kind']], story: 'Eine Frau 女 mit ihrem Kind 子 …' } }
-// kind: Bildzeichen | Sinnzeichen | Laut-Sinn-Zeichen | Symbol; absent = origin
-// disputed. Characters not in CHARS fall back to dict/chars.json (automatic,
+// kind: Bildzeichen | Sinnzeichen | Laut-Sinn-Zeichen | Symbol | Kurzform
+// (radical short forms like 亻: parts = the full form, tappable); absent =
+// origin disputed. Characters not in CHARS fall back to dict/chars.json (automatic,
 // "auto": true, no story; see "Character breakdowns" below). parts[i][2] is the reading of a sound component ("Klang mǎ").
 // Source: Make Me a Hanzi, checked; folk etymologies (我 = "hand + weapon",
 // 朋 = "two moons") deliberately not passed on — "Herkunft umstritten" instead.

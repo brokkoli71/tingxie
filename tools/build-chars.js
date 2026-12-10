@@ -76,7 +76,8 @@ const chars = html.slice(html.indexOf('const CHARS = {'), html.indexOf('\n};', h
 const handChecked = new Set();
 for (const m of chars.matchAll(/^  "(.)":\{/gm)) handChecked.add(m[1]);
 for (const m of chars.matchAll(/\["([^"]+)", "([^"]+)"\]/g)) {
-  if (m[2] !== 'Lautteil' && !(m[1] in GLOSS)) GLOSS[m[1]] = m[2];
+  // "(Vollform …)" glosses belong to the radical short-form entries.
+  if (m[2] !== 'Lautteil' && !m[2].includes('Vollform') && !(m[1] in GLOSS)) GLOSS[m[1]] = m[2];
 }
 
 // German meaning: HanDeDict's first sense for the character itself.
