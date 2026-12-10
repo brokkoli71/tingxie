@@ -2720,7 +2720,10 @@ function ziNoteBody(c){
     // An automatic entry without a story says so rather than "umstritten":
     // nothing was disputed, it just wasn't written yet.
     const story = info.story || (info.auto ? '' : 'Herkunft umstritten.');
-    body = (info.auto && info.de ? `<p class="zi-de">${esc(info.py)} · ${esc(info.de)}</p>` : '')
+    // Reading and meaning of the character itself, for every entry: the
+    // parts and story explain it, this line says what it is.
+    const reading = [info.py, info.de].filter(Boolean).map(esc).join(' · ');
+    body = (reading ? `<p class="zi-de">${reading}</p>` : '')
       + (parts ? `<p class="zi-parts">${parts}</p>` : '')
       + (story ? `<p class="example-de">${esc(story)}</p>` : '');
     if(info.auto){
