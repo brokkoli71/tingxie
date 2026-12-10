@@ -63,6 +63,7 @@ GET  /api/progress   -> { "<itemId>": {box, next, seen, correct}, ... }
 PUT  /api/progress   <- same shape, overwrites (last-write-wins per user)
 GET  /api/vocab      -> { sources: [...], lists: [...], words: {...} }  (see below)
 PUT  /api/vocab      <- same shape, strictly validated (validateVocab)
+GET  /api/dictionary -> { words: [{hanzi, pinyin, meaning}] }  (other users' own words, read-only)
 GET  /api/health     -> {"ok":true}
 ```
 Backed by flat JSON files, written temp-file + rename: one per user, picked by
@@ -253,7 +254,21 @@ the character count, falling back to tone-marked tokens. Everything goes to an
 editable preview first. A word that exists in the bank keeps the **bank id**,
 so it shares one progress history instead of being learned twice. Own words
 get `u…` ids; deleting a list prunes words no list references (their progress
-stays in the file, unscheduled). The intended "scanner" is the phone's own
+stays in the file, unscheduled). **Completion** (`completeRow()`): empty fields in the preview are filled,
+best source first, from own words in other lists, other users' words
+(`GET /api/dictionary`: hanzi/pinyin/German only — no list names, ids,
+progress or whose word it is; the requester's own file is skipped), then
+`CHARS` (single character: pinyin + German; several: pinyin joined from the
+characters, flagged "prüfen" since polyphones make it a guess). Typed toneless
+pinyin that matches a known reading gets its tone marks. Filled fields are
+suggestions — dashed jade border, source named under the row — until touched.
+An own word already in another list keeps its id, and an empty field on
+re-adding never blanks the stored value. While typing, the line under the
+caret is looked up live (`hintsFor()`: hanzi prefix, or toneless pinyin
+prefix for typing without a Chinese keyboard) against bank words, own words
+and other users' words; matches show under the box ("schon in der Liste"
+greyed out), one tap moves the word into the preview and drops the line.
+No match shows nothing, so typing on costs nothing. The intended "scanner" is the phone's own
 text recognition (Live Text / Google Lens) pasting into this box — no OCR in
 the app.
 

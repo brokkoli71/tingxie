@@ -177,6 +177,42 @@ function validateVocab(data) {
   return null;
 }
 
+// Everyone else's own words, for autocompleting a word list: hanzi, pinyin and
+// German only — no list names, no ids, no progress, nothing that says whose
+// word it is. The requester's own file is skipped (the client has it already).
+// File names come from readdir of a fixed directory and must look like the
+// digests userFileFor writes, so nothing from the request reaches a path.
+const VOCAB_FILE_NAME = /^[0-9a-f]{64}\.vocab\.json$/;
+async function sharedDictionary(ownFile) {
+  const files = [KINDS.vocab.owner];
+  try {
+    for (const name of await fs.readdir(USERS_DIR)) {
+      if (VOCAB_FILE_NAME.test(name)) files.push(path.join(USERS_DIR, name));
+    }
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
+  }
+  const seen = new Set();
+  const words = [];
+  for (const file of files) {
+    if (file === ownFile) continue;
+    let data;
+    try { data = await readJsonFile(file); } catch (e) { continue; }
+    if (!isObj(data) || !isObj(data.words)) continue;
+    for (const w of Object.values(data.words)) {
+      if (!isObj(w) || !strOk(w.hanzi, 30)) continue;
+      const pinyin = strOk(w.pinyin, 80, true) ? w.pinyin : '';
+      const meaning = strOk(w.meaning, 120, true) ? w.meaning : '';
+      if (!pinyin && !meaning) continue;
+      const key = `${w.hanzi}\n${pinyin}\n${meaning}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      words.push({ hanzi: w.hanzi, pinyin, meaning });
+    }
+  }
+  return { words };
+}
+
 // Constant-time compare, so a wrong token leaks nothing through response timing.
 function tokenOk(supplied) {
   const a = Buffer.from(String(supplied || ''));
@@ -196,6 +232,11 @@ async function handleApi(req, res, url) {
 
   if (url.pathname === '/api/tts') {
     return proxyTts(req, res, url);
+  }
+
+  if (url.pathname === '/api/dictionary') {
+    if (req.method !== 'GET') return sendJson(res, 405, { error: 'method not allowed' });
+    return sendJson(res, 200, await sharedDictionary(userFileFor(req, 'vocab')));
   }
 
   const kind = url.pathname === '/api/progress' ? 'progress'

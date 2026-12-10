@@ -610,7 +610,20 @@
   .ed-py{ font-family:"JetBrains Mono", monospace; font-size: 12.5px; color: var(--seal-dark); flex: none; }
   .ed-de{ font-size: 14.5px; color: var(--ink-soft); flex: 1; min-width: 0; }
   .ed-note{ font-family:"JetBrains Mono", monospace; font-size: 10.5px; font-style: normal; color: var(--jade); }
-  .ed-prev{ align-items: center; }
+  .ed-prev{ align-items: center; flex-wrap: wrap; }
+  /* A completed field: still a suggestion until touched. */
+  .ed-in.ed-sugg{ border-style: dashed; border-color: var(--jade); color: var(--ink-soft); font-style: italic; }
+  /* Known words matching the line being typed: tap to add. */
+  .ed-hints{ margin: 2px 0 6px; }
+  .ed-hints:empty{ display: none; }
+  .ed-hint{
+    width: 100%; text-align: left; font: inherit; color: inherit;
+    background: transparent; border: none; border-bottom: 1px dashed var(--paper-line);
+    cursor: pointer;
+  }
+  .ed-hint:hover:not(:disabled){ background: #fffdf8; }
+  .ed-hint:disabled{ opacity: 0.55; cursor: default; }
+  .ed-src{ flex-basis: 100%; order: 4; font-family:"JetBrains Mono", monospace; font-size: 10.5px; color: var(--jade); }
   .ed-in{ font-size: 16px; padding: 5px 7px; }
   .ed-in.ed-hz{ width: 5.5em; font-family:"Noto Serif SC", serif; }
   .ed-in.ed-py{ width: 7em; font-family:"JetBrains Mono", monospace; font-size: 14px; }
@@ -2713,7 +2726,192 @@ function openEditor(listId){
   preview = [];
   pasteDraft = '';
   setDetails(false);
+  loadSharedWords();
   render();
+}
+
+// ---- Completion ------------------------------------------------------------
+// Words pasted with only hanzi (or toneless pinyin) get their missing fields
+// filled in from what is already known, best source first: your own words in
+// other lists, words other learners typed in (/api/dictionary), then the
+// character table. Bank words are handled by parsePaste and stay locked.
+// Filled fields are suggestions: marked, editable, and named by source, so a
+// wrong reading gets caught in the preview rather than drilled for weeks.
+let sharedWords = null; // hanzi -> [{pinyin, meaning}], from other users
+
+async function loadSharedWords(){
+  if(sharedWords) return;
+  sharedWords = new Map();
+  try{
+    const res = await fetch('/api/dictionary', { headers: Storage.headers(), cache: 'no-store' });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    for(const w of (data && Array.isArray(data.words) ? data.words : [])){
+      if(!w || typeof w.hanzi !== 'string') continue;
+      const entry = { pinyin: String(w.pinyin || ''), meaning: String(w.meaning || '') };
+      if(!sharedWords.has(w.hanzi)) sharedWords.set(w.hanzi, []);
+      sharedWords.get(w.hanzi).push(entry);
+    }
+  }catch(e){
+    console.warn('Wörter anderer Lernender nicht geladen', e);
+    sharedWords = null; // try again next time the editor opens
+    return;
+  }
+  // Rows parsed before the answer arrived get a second pass.
+  if(editing && preview.some(r => !r.bank && completeRow(r))) renderEditor();
+  else if(editing) updateHints();
+}
+
+// Candidates for one hanzi string, best first: [{pinyin, meaning, src}].
+function completionCandidates(hanzi){
+  const out = [];
+  for(const [id, w] of Object.entries(vocab.words)){
+    if(w.hanzi !== hanzi) continue;
+    const list = listsByAge().find(l => l.items.includes(id));
+    out.push({ pinyin: w.pinyin, meaning: w.meaning,
+      src: list ? `aus „${list.name}“` : 'aus deinen Wörtern' });
+  }
+  for(const w of (sharedWords && sharedWords.get(hanzi)) || []){
+    out.push({ pinyin: w.pinyin, meaning: w.meaning, src: 'von anderen Lernenden' });
+  }
+  const chars = Array.from(hanzi).filter(c => HANZI_RE.test(c));
+  const readings = chars.map(c => CHARS[c] && CHARS[c].py.split(',')[0].trim());
+  if(chars.length === 1 && CHARS[chars[0]]){
+    out.push({ pinyin: readings[0], meaning: CHARS[chars[0]].de, src: 'aus der Zeichenliste' });
+  }else if(chars.length > 1 && readings.every(Boolean)){
+    // Polyphones and erhua make this a guess, hence "prüfen".
+    out.push({ pinyin: readings.join(' '), meaning: '', src: 'aus Einzelzeichen — prüfen' });
+  }
+  return out;
+}
+
+const plainPinyin = (s) => toneless(s).replace(/[^a-z]/g, '');
+
+// Fills the row's empty or still-suggested fields. row.sugg maps a field to
+// the source that filled it; typing in a field removes it. Returns whether
+// anything changed.
+function completeRow(row){
+  row.sugg = row.sugg || {};
+  const before = JSON.stringify([row.pinyin, row.meaning, row.sugg]);
+  const cands = completionCandidates(row.hanzi.trim());
+  for(const f of ['pinyin', 'meaning']){
+    if(row[f].trim() && !row.sugg[f]){
+      // Typed toneless pinyin that matches a known reading gets its tones.
+      if(f === 'pinyin' && !TONED.test(row.pinyin)){
+        const c = cands.find(c => c.pinyin && TONED.test(c.pinyin)
+          && plainPinyin(c.pinyin) === plainPinyin(row.pinyin));
+        if(c){ row.pinyin = c.pinyin; row.sugg.pinyin = 'mit Tönen ' + c.src; }
+      }
+      continue;
+    }
+    const c = cands.find(c => c[f] && c[f].trim());
+    if(c){ row[f] = c[f]; row.sugg[f] = c.src; }
+    else { row[f] = ''; delete row.sugg[f]; }
+  }
+  return JSON.stringify([row.pinyin, row.meaning, row.sugg]) !== before;
+}
+
+// ---- Live hints while typing ----------------------------------------------
+// The line under the caret is looked up as it is typed: hanzi by prefix, or
+// (without a Chinese keyboard) toneless pinyin by prefix. A known word shows
+// up under the box and one tap adds it; an unknown one simply gets no hint,
+// so typing on is all it costs.
+const HINT_MAX = 5;
+let hints = [];       // what the hint rows currently show
+let hintLine = null;  // {start, end} of the line they were computed for
+
+function knownWords(){
+  // Sentence cards aren't list material; they'd crowd out the words.
+  const out = ITEMS.filter(it => it.type === 'word').map(it => ({ hanzi: it.hanzi, pinyin: it.pinyin, meaning: it.meaning,
+    src: 'Wortbank', bank: it.id }));
+  for(const [id, w] of Object.entries(vocab.words)){
+    const list = listsByAge().find(l => l.items.includes(id));
+    out.push({ hanzi: w.hanzi, pinyin: w.pinyin, meaning: w.meaning, src: list ? list.name : 'deine Wörter' });
+  }
+  if(sharedWords) for(const [hanzi, ws] of sharedWords){
+    for(const w of ws) out.push({ hanzi, pinyin: w.pinyin, meaning: w.meaning, src: 'andere Lernende' });
+  }
+  return out;
+}
+
+function hintsFor(line){
+  const m = line.match(HANZI_RUN);
+  let match;
+  if(m && m.index === 0){
+    const hz = m[0];
+    match = (w) => w.hanzi.startsWith(hz);
+  }else{
+    // Only a bare pinyin start; once German follows, the user is past it.
+    const py = /^[a-zA-ZüÜ:\s'’\u0300-\u036f\u00c0-\u01dc]+$/.test(line) ? plainPinyin(line) : '';
+    if(py.length < 2) return [];
+    match = (w) => w.pinyin && plainPinyin(w.pinyin).startsWith(py);
+  }
+  const seen = new Set();
+  const out = [];
+  for(const w of knownWords()){
+    if(!match(w)) continue;
+    const key = w.hanzi + '\n' + plainPinyin(w.pinyin || '');
+    if(seen.has(key)) continue; // bank beats own beats shared: they come in that order
+    seen.add(key);
+    out.push(w);
+  }
+  // Exact and short matches first; stable otherwise.
+  return out.map((w, i) => ({ w, i }))
+    .sort((a, b) => a.w.hanzi.length - b.w.hanzi.length || a.i - b.i)
+    .slice(0, HINT_MAX).map(x => x.w);
+}
+
+function updateHints(){
+  const ta = document.getElementById('edPaste');
+  const el = document.getElementById('edHints');
+  const list = vocab.lists.find(l => l.id === editing);
+  if(!ta || !el || !list) return;
+  const v = ta.value, caret = ta.selectionStart;
+  const start = v.lastIndexOf('\n', caret - 1) + 1;
+  const nl = v.indexOf('\n', caret);
+  const end = nl < 0 ? v.length : nl;
+  hintLine = { start, end };
+  hints = hintsFor(v.slice(start, end).replace(/^\s*(\d+[.)、:]?|[-•*·])\s+/, '').trim());
+  const inList = new Set(list.items.map(id => ITEM_BY_ID.get(id)).filter(Boolean).map(it => it.hanzi));
+  const inPreview = new Set(preview.map(r => r.hanzi));
+  el.innerHTML = hints.map((w, i) => {
+    const here = inList.has(w.hanzi) ? 'schon in der Liste'
+      : inPreview.has(w.hanzi) ? 'schon in der Vorschau' : '';
+    return `<li><button class="ed-word ed-hint" data-k="${i}"${here ? ' disabled' : ''}>
+      <span class="ed-hz">${esc(w.hanzi)}</span>
+      <span class="ed-py">${esc(w.pinyin)}</span>
+      <span class="ed-de">${esc(w.meaning)} <i class="ed-note">${esc(here || w.src)}</i></span>
+    </button></li>`;
+  }).join('');
+}
+
+// A tapped hint goes straight into the preview, and its line leaves the box.
+function takeHint(k){
+  const w = hints[k];
+  const ta = document.getElementById('edPaste');
+  if(!w || !ta || !hintLine) return;
+  if(!preview.some(r => r.hanzi === w.hanzi)){
+    preview.push(w.bank
+      ? { hanzi: w.hanzi, pinyin: w.pinyin, meaning: w.meaning, bank: w.bank }
+      : { hanzi: w.hanzi, pinyin: w.pinyin || '', meaning: w.meaning || '', sugg: {} });
+  }
+  const v = ta.value;
+  const cut = v.slice(0, hintLine.start) + v.slice(hintLine.end).replace(/^\n/, '');
+  pasteDraft = cut;
+  ta.value = cut;
+  renderEditor();
+  const again = document.getElementById('edPaste');
+  again.focus();
+  again.setSelectionRange(hintLine.start, hintLine.start);
+  updateHints();
+}
+
+// "Pinyin + Deutsch aus „Lektion 2“" — one line under a completed row.
+function suggestionNote(row){
+  const s = row.sugg || {};
+  if(s.pinyin && s.pinyin === s.meaning) return `Pinyin + Deutsch ${s.pinyin}`;
+  return [s.pinyin && `Pinyin ${s.pinyin}`, s.meaning && `Deutsch ${s.meaning}`]
+    .filter(Boolean).join(' · ');
 }
 
 function bankIdFor(hanzi){
@@ -2757,9 +2955,10 @@ function renderEditor(){
       </li>`
     : `<li class="ed-word ed-prev">
         <input class="ed-in ed-hz" data-i="${i}" data-f="hanzi" value="${esc(r.hanzi)}" aria-label="Hanzi">
-        <input class="ed-in ed-py" data-i="${i}" data-f="pinyin" value="${esc(r.pinyin)}" placeholder="pinyin" aria-label="Pinyin">
-        <input class="ed-in ed-de" data-i="${i}" data-f="meaning" value="${esc(r.meaning)}" placeholder="deutsch" aria-label="Deutsch">
+        <input class="ed-in ed-py${r.sugg && r.sugg.pinyin ? ' ed-sugg' : ''}" data-i="${i}" data-f="pinyin" value="${esc(r.pinyin)}" placeholder="pinyin" aria-label="Pinyin">
+        <input class="ed-in ed-de${r.sugg && r.sugg.meaning ? ' ed-sugg' : ''}" data-i="${i}" data-f="meaning" value="${esc(r.meaning)}" placeholder="deutsch" aria-label="Deutsch">
         <button class="ed-x" data-i="${i}" aria-label="Verwerfen">×</button>
+        ${suggestionNote(r) ? `<span class="ed-src">${esc(suggestionNote(r))}</span>` : ''}
       </li>`).join('');
 
   cardEl.innerHTML = `
@@ -2775,6 +2974,7 @@ function renderEditor(){
     <textarea class="grid-paper ed-paste" id="edPaste" rows="3"
       autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
       placeholder="你好 nǐ hǎo Hallo"></textarea>
+    <ul class="ed-words ed-hints" id="edHints" aria-label="Schon bekannt"></ul>
     <div class="write-bar"><button class="write-tool" id="edParse">prüfen</button></div>
 
     ${preview.length ? `
@@ -2790,7 +2990,14 @@ function renderEditor(){
       <button class="primary-btn" id="edDone">Fertig</button>
     </div>
   `;
-  document.getElementById('edPaste').value = pasteDraft;
+  const pasteEl = document.getElementById('edPaste');
+  pasteEl.value = pasteDraft;
+  // keyup/click catch caret moves that change the line without an input.
+  pasteEl.oninput = pasteEl.onkeyup = pasteEl.onclick = updateHints;
+  document.getElementById('edHints').onclick = (e) => {
+    const b = e.target.closest('.ed-hint');
+    if(b && !b.disabled) takeHint(Number(b.dataset.k));
+  };
 
   const sel = document.getElementById('edList');
   if(sel) sel.onchange = () => { editing = sel.value; preview = []; pasteDraft = ''; renderEditor(); };
@@ -2810,7 +3017,11 @@ function renderEditor(){
   document.getElementById('edParse').onclick = () => {
     const rows = parsePaste(document.getElementById('edPaste').value);
     const known = new Set(preview.map(r => r.hanzi));
-    for(const r of rows) if(!known.has(r.hanzi)){ known.add(r.hanzi); preview.push(r); }
+    for(const r of rows) if(!known.has(r.hanzi)){
+      known.add(r.hanzi);
+      if(!r.bank) completeRow(r);
+      preview.push(r);
+    }
     document.getElementById('edPaste').value = '';
     pasteDraft = '';
     renderEditor();
@@ -2819,7 +3030,28 @@ function renderEditor(){
   if(prevEl){
     prevEl.oninput = (e) => {
       const t = e.target;
-      if(t.dataset.f) preview[Number(t.dataset.i)][t.dataset.f] = t.value;
+      if(!t.dataset.f) return;
+      const row = preview[Number(t.dataset.i)];
+      row[t.dataset.f] = t.value;
+      // Touched means confirmed: it is the learner's value now.
+      if(row.sugg && row.sugg[t.dataset.f]){
+        delete row.sugg[t.dataset.f];
+        t.classList.remove('ed-sugg');
+        const note = t.parentNode.querySelector('.ed-src');
+        if(note) note.textContent = suggestionNote(row);
+      }
+    };
+    // A corrected hanzi gets completed afresh (or becomes a bank word).
+    prevEl.onchange = (e) => {
+      const t = e.target;
+      if(t.dataset.f !== 'hanzi') return;
+      const i = Number(t.dataset.i);
+      const row = preview[i];
+      const hanzi = row.hanzi.trim();
+      const b = ITEMS.find(it => it.hanzi === hanzi);
+      if(b) preview[i] = { hanzi: b.hanzi, pinyin: b.pinyin, meaning: b.meaning, bank: b.id };
+      else completeRow(row);
+      renderEditor();
     };
     prevEl.onclick = (e) => {
       const b = e.target.closest('.ed-x');
@@ -2857,10 +3089,13 @@ function commitPreview(list){
     let id = bankIdFor(hanzi);
     if(!id){
       id = Object.keys(vocab.words).find(k => vocab.words[k].hanzi === hanzi) || newId('u');
+      // An own word already in another list is shared, not duplicated; a
+      // field left empty here doesn't blank what the other list has.
+      const old = vocab.words[id] || {};
       vocab.words[id] = {
         hanzi,
-        pinyin: numToMarks(r.pinyin.trim()).slice(0, 80),
-        meaning: r.meaning.trim().slice(0, 120),
+        pinyin: numToMarks(r.pinyin.trim()).slice(0, 80) || old.pinyin || '',
+        meaning: r.meaning.trim().slice(0, 120) || old.meaning || '',
       };
     }
     if(!list.items.includes(id)) list.items.push(id);
