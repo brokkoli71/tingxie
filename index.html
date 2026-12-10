@@ -2218,6 +2218,17 @@ function renderEmptyDeck(cardEl){
 }
 
 const EDITING_KEY = 'tingxie-editing';
+// The card on screen (and whether it was revealed), per tab, so a reload
+// shows the same card instead of a reshuffled queue's first.
+const CARD_KEY = 'tingxie-card';
+function saveCardState(){
+  if(editing) return;
+  try{
+    const shown = currentCard();
+    if(shown) sessionStorage.setItem(CARD_KEY, JSON.stringify({ key: shown.key, revealed }));
+    else sessionStorage.removeItem(CARD_KEY);
+  }catch(e){}
+}
 function render(){
   stopWriters();
   renderStats();
@@ -2228,6 +2239,7 @@ function render(){
     if(editing) sessionStorage.setItem(EDITING_KEY, editing);
     else sessionStorage.removeItem(EDITING_KEY);
   }catch(e){}
+  saveCardState();
   if(editing){ renderEditor(); return; }
   const cardEl = document.getElementById('card');
   const card = currentCard();
@@ -2340,6 +2352,7 @@ function render(){
   };
   document.getElementById('revealBtn').onclick = () => {
     revealed = true;
+    saveCardState();
     if(hw) hw.reveal();
     showAnswer(card);
   };
@@ -2833,6 +2846,7 @@ function setupStroke(card, study){
         if(!alive) return;
         setStatus(d.totalMistakes === 0 ? 'Fehlerfrei!' : 'Fertig · ' + d.totalMistakes + ' Fehler');
         revealed = true;
+        saveCardState();
         showAnswer(card);
       },
     });
@@ -3728,6 +3742,16 @@ document.getElementById('detailsBtn').onclick = () => {
   loadWhoami();
   await Promise.all([loadProgress(), loadVocab()]);
   buildQueue();
+  // Back to the card that was on screen before the reload, if it is still
+  // part of the deck: it goes first, wherever the new shuffle put it.
+  try{
+    const saved = JSON.parse(sessionStorage.getItem(CARD_KEY) || 'null');
+    if(saved && typeof saved.key === 'string' && deckCards().some(c => c.key === saved.key)){
+      queue = [saved.key].concat(queue.filter(k => k !== saved.key));
+      qIndex = 0;
+      revealed = !!saved.revealed;
+    }
+  }catch(e){}
   try{
     const id = sessionStorage.getItem(EDITING_KEY);
     if(id && vocab.lists.some(l => l.id === id)){ editing = id; loadSharedWords(); }

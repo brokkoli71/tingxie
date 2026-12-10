@@ -321,7 +321,10 @@ opens the editor in place of the card; "bearbeiten" opens the newest.
   `pagehide`/`visibilitychange`, a half-typed line is kept per device and
   list (`tingxie-draft` in localStorage), and see `Storage` for unsynced
   saves. A reload with the editor open reopens it (`tingxie-editing` in
-  sessionStorage — per tab, so a fresh start still lands on practice).
+  sessionStorage — per tab, so a fresh start still lands on practice), and a
+  reload while practising shows the same card, revealed or not
+  (`tingxie-card`, `saveCardState()`; the card goes first in the rebuilt
+  queue if it is still in the deck).
 
 A word that exists in the bank keeps the **bank id**, so it shares one
 progress history instead of being learned twice; an own word in several lists
