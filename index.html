@@ -565,6 +565,14 @@
      small looping stroke animation beside it. */
   .zi-note{ display:flex; gap: 12px; align-items:flex-start; }
   .zi-note-body{ flex: 1; min-width: 0; }
+  .zi-de{ font-family:"JetBrains Mono", monospace; font-size: 12px; color: var(--seal-dark); margin: 2px 0 4px; }
+  /* Automatic entries say so, small, with the way to a checked one. */
+  .zi-auto{ font-family:"JetBrains Mono", monospace; font-size: 10.5px; color: var(--ink-soft); margin-top: 6px; }
+  .zi-req{
+    font: inherit; color: var(--seal-dark); background: transparent;
+    border: 1px dashed var(--seal); border-radius: 10px; padding: 1px 8px; margin-left: 4px; cursor: pointer;
+  }
+  .zi-req:disabled{ color: var(--jade); border-color: var(--jade); cursor: default; }
   .zi-anim{
     flex: none;
     width: 76px; height: 76px;
@@ -1770,7 +1778,7 @@ function charItems(words){
     for(const c of Array.from(w.hanzi)){
       if(!HANZI_RE.test(c)) continue;
       if(!out.has(c)){
-        const info = CHARS[c];
+        const info = charInfo(c);
         out.set(c, { id: 'z' + c, hanzi: c, char: c, type: 'char', level: w.level,
           custom: !!w.custom, pinyin: info ? info.py : syllableAt(w, i),
           meaning: info ? info.de : '', word: w });
@@ -2640,27 +2648,92 @@ function showAnswer(card, opts = {}){
 // ---- Character breakdown ---------------------------------------------------
 // One seal-red margin note per character: kind, components, origin. Same
 // visual language as the example sentence.
-function charNoteHtml(c, opts = {}){
-  const info = CHARS[c];
+// ---- Automatic breakdowns ---------------------------------------------------
+// CHARS covers the bank's characters, hand-checked. Everything else comes
+// from dict/chars.json (tools/build-chars.js: Make Me a Hanzi + HanDeDict),
+// loaded once, labelled "automatisch" and carrying a button that asks for a
+// checked entry (PUT /api/char-request; the list is read when CHARS is
+// extended, see CLAUDE.md).
+let AUTO_CHARS = null;      // {char: entry} once loaded; {} if it failed
+let autoCharsLoading = null;
+function loadAutoChars(){
+  if(!autoCharsLoading){
+    autoCharsLoading = fetch('/dict/chars.json')
+      .then(r => r.ok ? r.json() : {})
+      .catch(() => ({}))
+      .then(d => { AUTO_CHARS = d && typeof d === 'object' ? d : {}; refreshZiNotes(); });
+  }
+  return autoCharsLoading;
+}
+function charInfo(c){
+  return CHARS[c] || (AUTO_CHARS && AUTO_CHARS[c]) || null;
+}
+// Notes drawn before the file arrived get their body filled in.
+function refreshZiNotes(){
+  document.querySelectorAll('.zi-note[data-c]').forEach(el => {
+    const body = el.querySelector('.zi-note-body');
+    if(body) body.innerHTML = ziNoteBody(el.dataset.c);
+  });
+}
+
+const CHAR_REQ_KEY = 'tingxie-char-requests';
+function charRequested(c){
+  try{ return (JSON.parse(localStorage.getItem(CHAR_REQ_KEY) || '[]')).includes(c); }catch(e){ return false; }
+}
+async function requestCharEntry(c, btn){
+  btn.disabled = true;
+  try{
+    const res = await fetch('/api/char-request', { method: 'PUT', headers: Storage.headers(), body: JSON.stringify({ char: c }) });
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    try{
+      const seen = JSON.parse(localStorage.getItem(CHAR_REQ_KEY) || '[]');
+      if(!seen.includes(c)) seen.push(c);
+      localStorage.setItem(CHAR_REQ_KEY, JSON.stringify(seen.slice(-500)));
+    }catch(e){}
+    btn.textContent = 'angefragt ✓';
+  }catch(e){
+    btn.disabled = false;
+    btn.textContent = 'nicht gesendet — nochmal?';
+  }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.zi-req');
+  if(b && !b.disabled) requestCharEntry(b.dataset.c, b);
+});
+
+function ziNoteBody(c){
+  const info = charInfo(c);
   const label = info && info.kind ? `${esc(c)} · ${esc(info.kind)}` : esc(c);
   let body;
   if(!info){
-    body = `<p class="example-de">Herkunft noch nicht erfasst.</p>`;
+    body = AUTO_CHARS ? `<p class="example-de">Herkunft noch nicht erfasst.</p>`
+      : `<p class="example-de">lädt …</p>`;
+    if(!AUTO_CHARS) loadAutoChars();
   } else {
     const parts = (info.parts || []).map(p =>
       // A pure sound carrier needs no "Lautteil" label next to "Klang …".
       `<span class="zi-part"><b>${esc(p[0])}</b>${p[2] && p[1] === 'Lautteil' ? '' : ' ' + esc(p[1])}${p[2] ? ` <i>Klang ${esc(p[2])}</i>` : ''}</span>`
     ).join('<span class="zi-plus">+</span>');
-    body = (parts ? `<p class="zi-parts">${parts}</p>` : '')
-      + `<p class="example-de">${esc(info.story || 'Herkunft umstritten.')}</p>`;
+    // An automatic entry without a story says so rather than "umstritten":
+    // nothing was disputed, it just wasn't written yet.
+    const story = info.story || (info.auto ? '' : 'Herkunft umstritten.');
+    body = (info.auto && info.de ? `<p class="zi-de">${esc(info.py)} · ${esc(info.de)}</p>` : '')
+      + (parts ? `<p class="zi-parts">${parts}</p>` : '')
+      + (story ? `<p class="example-de">${esc(story)}</p>` : '');
+    if(info.auto){
+      const asked = charRequested(c);
+      body += `<p class="zi-auto">automatisch erstellt (Make Me a Hanzi, HanDeDict)
+        <button class="zi-req" data-c="${esc(c)}"${asked ? ' disabled' : ''}>${asked ? 'angefragt ✓' : 'bessere Erklärung anfordern'}</button></p>`;
+    }
   }
+  return `<div class="example-head"><span class="example-label">${label}</span></div>${body}`;
+}
+
+function charNoteHtml(c, opts = {}){
   return `
-    <div class="example zi-note">
+    <div class="example zi-note" data-c="${esc(c)}">
       ${opts.anim ? '<div class="zi-anim" id="ziAnim"></div>' : ''}
-      <div class="zi-note-body">
-        <div class="example-head"><span class="example-label">${label}</span></div>
-        ${body}
-      </div>
+      <div class="zi-note-body">${ziNoteBody(c)}</div>
     </div>`;
 }
 
@@ -2897,9 +2970,11 @@ function completionCandidates(hanzi){
   const fromDict = dictCached(hanzi, true).concat(dictCached(hanzi)).find(e => e.hanzi === hanzi);
   if(fromDict) out.push({ pinyin: fromDict.pinyin, meaning: fromDict.meaning, src: DICT_FROM });
   const chars = Array.from(hanzi).filter(c => HANZI_RE.test(c));
-  const readings = chars.map(c => CHARS[c] && CHARS[c].py.split(',')[0].trim());
-  if(chars.length === 1 && CHARS[chars[0]]){
-    out.push({ pinyin: readings[0], meaning: CHARS[chars[0]].de, src: 'aus der Zeichenliste' });
+  const readings = chars.map(c => charInfo(c) && charInfo(c).py.split(',')[0].trim());
+  const one = chars.length === 1 && charInfo(chars[0]);
+  if(one && one.de){
+    out.push({ pinyin: readings[0], meaning: one.de,
+      src: one.auto ? 'aus der automatischen Zeichenliste' : 'aus der Zeichenliste' });
   }else if(chars.length > 1 && readings.every(Boolean)){
     // Polyphones and erhua make this a guess, hence "prüfen".
     out.push({ pinyin: readings.join(' '), meaning: '', src: 'aus Einzelzeichen — prüfen' });
@@ -3652,6 +3727,8 @@ document.getElementById('detailsBtn').onclick = () => {
     if(id && vocab.lists.some(l => l.id === id)){ editing = id; loadSharedWords(); }
   }catch(e){}
   render();
+  // The automatic breakdowns, in the background (≈240 KB, cached a day).
+  loadAutoChars();
 })();
 </script>
 </body>

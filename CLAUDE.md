@@ -72,6 +72,8 @@ GET  /api/vocab      -> { sources: [...], mode, lists: [...], words: {...} }  (s
 PUT  /api/vocab      <- same shape, strictly validated (validateVocab)
 GET  /api/dictionary -> { words: [{hanzi, pinyin, meaning}] }  (other users' own words, read-only)
 GET  /api/lookup?q=…[&exact=1] -> { entries: [{hanzi, pinyin, meaning}] }  (HanDeDict, max 5/10)
+PUT  /api/char-request <- {char}   (asks for a checked breakdown; GET lists them)
+GET  /dict/chars.json  -> automatic breakdowns (static, gzipped)
 GET  /api/health     -> {"ok":true}
 ```
 Backed by flat JSON files, written temp-file + rename: one per user, picked by
@@ -155,7 +157,8 @@ dependency-free.
 { '好': { py: 'hǎo', de: 'gut', kind: 'Sinnzeichen',
           parts: [['女','Frau'], ['子','Kind']], story: 'Eine Frau 女 mit ihrem Kind 子 …' } }
 // kind: Bildzeichen | Sinnzeichen | Laut-Sinn-Zeichen | Symbol; absent = origin
-// disputed. parts[i][2] is the reading of a sound component ("Klang mǎ").
+// disputed. Characters not in CHARS fall back to dict/chars.json (automatic,
+// "auto": true, no story; see "Character breakdowns" below). parts[i][2] is the reading of a sound component ("Klang mǎ").
 // Source: Make Me a Hanzi, checked; folk etymologies (我 = "hand + weapon",
 // 朋 = "two moons") deliberately not passed on — "Herkunft umstritten" instead.
 
@@ -328,6 +331,27 @@ progress stays in the file, unscheduled). The intended "scanner" is the
 phone's own text recognition (Live Text / Google Lens) pasting into this box —
 no OCR in the app.
 
+## Character breakdowns
+
+Two tiers. `CHARS` in `index.html` is hand-written and checked (bank
+characters plus some from user lists). Every other character gets an
+automatic entry from `dict/chars.json.gz`, built by `tools/build-chars.js`
+from Make Me a Hanzi (LGPL) and HanDeDict: pinyin, German meaning, kind and
+parts (meaning part glossed from a German table in the script, sound part
+with its reading) — **no story**. `charInfo(c)` picks CHARS first. Automatic
+entries are labelled "automatisch erstellt" in the app, with a button
+"bessere Erklärung anfordern" (PUT `/api/char-request`), which counts the
+request in `$DATA_DIR/char-requests.json` (`{char: {count, first, last}}`,
+nothing about who asked).
+
+**Maintenance, for a future session:** read the requests
+(`ssh truenas_admin@truenas-scale cat /mnt/app_stripe/apps/tingxie/tingxie/data/char-requests.json`,
+or `GET /api/char-request`), write checked `CHARS` entries for them, most
+requested first, in the existing style — Make Me a Hanzi as a source, folk
+etymologies left out, "Herkunft umstritten" when unsure. Then rebuild
+`dict/chars.json.gz` (the script skips characters CHARS already has) and
+remove the handled characters from the requests file.
+
 ## Example sentences (`EXAMPLES`)
 
 Every word has one example sentence, keyed by word id in the `EXAMPLES` object
@@ -422,9 +446,8 @@ Not addressed, deliberately: no rate limiting (single user behind Access), and
    day — reloading grants another 12. A real daily cap needs a persisted
    date+count; the progress API accepts extra fields, so a `__meta` entry
    would pass validation, but it's a hack worth thinking about first.
-2. `CHARS` entries for characters that only occur in user lists (they show
-   stroke order but "Herkunft noch nicht erfasst"). The 14 in the lists as of
-   2026-12-10 are done (们呢客岁把王的真给请这送都高); new list words will add more.
+2. Checked `CHARS` entries for requested characters — see "Character
+   breakdowns" for where the requests are and how to handle them.
 3. Vocab expansion beyond the current 176 items
 4. Offline cache in `localStorage` is per device, not per user: on a shared
    device, the second user's offline fallback would read the first's cache.

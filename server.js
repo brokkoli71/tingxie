@@ -44,6 +44,10 @@ const STATIC = {
   '/icons/apple-touch-icon.png': { file: 'icons/apple-touch-icon.png', type: PNG, cache: YEAR },
   '/icons/favicon-32.png': { file: 'icons/favicon-32.png', type: PNG, cache: YEAR },
   '/favicon.ico': { file: 'icons/favicon-32.png', type: PNG, cache: YEAR },
+  // Automatic character breakdowns (tools/build-chars.js), stored gzipped and
+  // sent as is; every browser unpacks Content-Encoding: gzip by itself.
+  '/dict/chars.json': { file: 'dict/chars.json.gz', type: 'application/json; charset=utf-8',
+    encoding: 'gzip', cache: 'public, max-age=86400' },
 };
 
 function send(res, status, body, headers = {}) {
@@ -217,6 +221,36 @@ async function sharedDictionary(ownFile) {
   return { words };
 }
 
+// "Bessere Erklärung anfordern": a learner asks for a checked breakdown of a
+// character that only has an automatic one. Collected in one file for whoever
+// maintains CHARS (see CLAUDE.md) — the character and how often/when it was
+// asked for, nothing about who asked. PUT + JSON like every write (CSRF).
+const CHAR_REQUESTS_FILE = path.join(DATA_DIR, 'char-requests.json');
+const CHAR_REQUESTS_MAX = 5000;
+let charRequestChain = Promise.resolve();
+async function handleCharRequest(req, res) {
+  if (req.method === 'GET') return sendJson(res, 200, await readJsonFile(CHAR_REQUESTS_FILE));
+  if (req.method !== 'PUT') return sendJson(res, 405, { error: 'method not allowed' });
+  const ctype = (req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+  if (ctype !== 'application/json') return sendJson(res, 415, { error: 'expected Content-Type: application/json' });
+  let data;
+  try { data = JSON.parse(await readBody(req)); } catch (e) { return sendJson(res, 400, { error: 'invalid JSON' }); }
+  const c = isObj(data) && typeof data.char === 'string' ? data.char : '';
+  if (!/^[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]$/.test(c)) return sendJson(res, 400, { error: 'expected {char}' });
+  // Read-modify-write, one at a time, so two taps can't lose a count.
+  const run = async () => {
+    const all = await readJsonFile(CHAR_REQUESTS_FILE);
+    const now = Date.now();
+    if (!all[c] && Object.keys(all).length >= CHAR_REQUESTS_MAX) return;
+    const prev = isObj(all[c]) ? all[c] : { count: 0, first: now };
+    all[c] = { count: (Number(prev.count) || 0) + 1, first: prev.first || now, last: now };
+    await writeJsonFile(CHAR_REQUESTS_FILE, all);
+  };
+  charRequestChain = charRequestChain.then(run, run);
+  await charRequestChain;
+  return sendJson(res, 200, { ok: true });
+}
+
 // External dictionary: HanDeDict (CC BY-SA 2.0 DE), prepared by
 // tools/build-dict.js as simplified \t pinyin \t German, sorted. Loaded on
 // first use (~135k entries) and kept in memory; if the file is missing the
@@ -343,6 +377,8 @@ async function handleApi(req, res, url) {
     return proxyTts(req, res, url);
   }
 
+  if (url.pathname === '/api/char-request') return handleCharRequest(req, res);
+
   if (url.pathname === '/api/lookup') {
     if (req.method !== 'GET') return sendJson(res, 405, { error: 'method not allowed' });
     return sendJson(res, 200, await lookup(url.searchParams.get('q') || '', url.searchParams.has('exact')));
@@ -435,6 +471,7 @@ const server = http.createServer(async (req, res) => {
     const body = await fs.readFile(path.join(__dirname, entry.file));
     return send(res, 200, req.method === 'HEAD' ? '' : body, {
       'Content-Type': entry.type,
+      ...(entry.encoding ? { 'Content-Encoding': entry.encoding } : {}),
       ...(entry.cache ? { 'Cache-Control': entry.cache } : {}),
     });
   } catch (e) {

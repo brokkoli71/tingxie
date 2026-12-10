@@ -10,3 +10,13 @@ Changes made by tools/build-dict.js: traditional characters and proper names
 dropped, pinyin converted from tone numbers to tone marks, grammar/topic tags,
 "(u.E.)" and register notes removed, HTML entities decoded, only the first two
 senses kept. This derived file is distributed under the same licence.
+
+---
+
+dict/chars.json.gz is built by tools/build-chars.js from Make Me a Hanzi's
+dictionary.txt (https://github.com/skishore/makemeahanzi), itself derived
+from Unihan and CJKlib and distributed under the GNU Lesser General Public
+License, version 3 or later (https://www.gnu.org/licenses/lgpl-3.0.html).
+German meanings in it come from HanDeDict (licence above). Changes: German
+glosses for components, kinds mapped to German terms, English stories
+dropped. This derived file is distributed under the same terms.
