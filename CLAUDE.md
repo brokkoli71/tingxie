@@ -171,7 +171,7 @@ load and saves immediately; it's idempotent, so it can stay indefinitely.
 
 ## Exercise modes
 
-Four named types (`MODES` in `index.html`), *not* an input×output matrix —
+Five named types (`MODES` in `index.html`), *not* an input×output matrix —
 the matrix yields 12 mostly-degenerate combinations and turns the app into a
 settings screen. User vocabulary for the axes is pinyin / deutsch / hanzi.
 
@@ -180,6 +180,7 @@ settings screen. User vocabulary for the axes is pinyin / deutsch / hanzi.
 | `listen` | Hören | audio only | type pinyin | type pinyin |
 | `de2hz` | Schreiben | German meaning | draw the hanzi | **not offered** |
 | `hz2de` | Lesen | hanzi | German meaning, self-assessed — no input | same |
+| `py2de` | Lautschrift | pinyin | German meaning, self-assessed — no input | same |
 | `zeichen` | Zeichen | word with the character blanked (你＿), pinyin, meaning | write the one character, stroke order checked (Hanzi Writer quiz) | — |
 
 `zeichen` cards are **characters, not words**: one per distinct character of
@@ -200,7 +201,9 @@ Access itself, no server code) sits right-aligned in the box-stamp row of the
 details panel, so it costs no vertical space; empty locally/on the LAN.
 The breakdown replaces the example sentence on these cards so they still fit
 a phone screen. `zeichen` is **off by default** (`DEFAULT_MODES`): switching it
-on silently would add ~140–220 cards to an existing deck.
+on silently would add ~140–220 cards to an existing deck. `py2de` (reading
+pinyin and translating it) is off by default for the same reason; it skips
+items without pinyin (own words not filled in yet), see `modeApplies()`.
 
 On every other card, the revealed hanzi are tappable (faint dotted underline):
 a tap opens that character's breakdown inline with a small looping stroke

@@ -274,6 +274,13 @@
     margin: 6px 0 16px;
     letter-spacing: 0.04em;
   }
+  .prompt-py{
+    font-family:"JetBrains Mono", monospace;
+    font-size: 30px;
+    line-height: 1.3;
+    color: var(--seal-dark);
+    margin: 6px 0 16px;
+  }
   .prompt-hint{
     font-family:"JetBrains Mono", monospace;
     font-size: 12px;
@@ -1535,12 +1542,13 @@ const MODES = [
   { id: 'listen',  chip: 'Hören',     tag: 'Hören',     ask: 'Was hast du gehört?' },
   { id: 'de2hz',   chip: 'Schreiben', tag: 'Schreiben', ask: 'Wie schreibt man das?' },
   { id: 'hz2de',   chip: 'Lesen',     tag: 'Lesen',     ask: 'Was bedeutet das?' },
+  { id: 'py2de',   chip: 'Lautschrift', tag: 'Lautschrift', ask: 'Was bedeutet das?' },
   { id: 'zeichen', chip: 'Zeichen',   tag: 'Zeichen',   ask: 'Schreib das fehlende Zeichen.' },
 ];
 const MODE_IDS = MODES.map(m => m.id);
 const MODES_KEY = 'tingxie-modes';
-// Zeichen is opt-in: switching it on by default would drop ~200 new character
-// cards into every existing deck on the next load.
+// Zeichen and Lautschrift are opt-in: switching them on by default would
+// drop a pile of new cards into every existing deck on the next load.
 const DEFAULT_MODES = ['listen', 'de2hz', 'hz2de'];
 // Cap on unseen cards per session. Without it the first session would
 // introduce every card in the deck at once.
@@ -1572,6 +1580,8 @@ function modeInfo(id){ return MODES.find(m => m.id === id) || MODES[0]; }
 function modeApplies(mode, item){
   if(mode === 'zeichen') return item.type === 'char';
   if(item.type === 'char') return false;
+  // Lautschrift needs something to read: own words may have no pinyin yet.
+  if(mode === 'py2de') return !!(item.pinyin && item.pinyin.trim());
   return !(mode === 'de2hz' && item.type === 'sentence');
 }
 
@@ -1584,7 +1594,7 @@ function modeApplies(mode, item){
 //            (Hanzi Writer). Only zeichen.
 //   none   — nothing to enter, self-assessed on reveal
 function answerFormat(mode){
-  if(mode === 'hz2de') return 'none';
+  if(mode === 'hz2de' || mode === 'py2de') return 'none';
   if(mode === 'listen') return 'pinyin';
   if(mode === 'zeichen') return 'stroke';
   return 'canvas';
@@ -2227,6 +2237,7 @@ function render(){
   const promptHtml =
     card.mode === 'de2hz' ? `<div class="prompt-de">${esc(item.meaning)}</div>` :
     card.mode === 'hz2de' ? `<div class="prompt-hz">${esc(item.hanzi)}</div>` :
+    card.mode === 'py2de' ? `<div class="prompt-py">${esc(item.pinyin)}</div>` :
     card.mode === 'zeichen' ? zeichenPromptHtml(item) : '';
 
   const format = answerFormat(card.mode);
