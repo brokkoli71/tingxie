@@ -572,6 +572,7 @@
     font: inherit; color: var(--seal-dark); background: transparent;
     border: 1px dashed var(--seal); border-radius: 10px; padding: 1px 8px; margin-left: 4px; cursor: pointer;
   }
+  .zi-en{ font-style: italic; }
   .zi-sub{
     color: inherit; background: none; border: none; padding: 0;
     cursor: pointer; border-bottom: 1px dotted var(--seal);
@@ -1420,7 +1421,8 @@ const CHARS = {
   "几":{"py": "jǐ", "de": "wie viele; einige", "kind": "Bildzeichen", "story": "Ursprünglich ein niedriger Tisch mit Beinen (so noch in 茶几 chájī „Teetisch“). Für „wie viele“ hat die Kurzschrift 几 das gleich klingende 幾 ersetzt."},
   "点":{"py": "diǎn", "de": "Punkt; Uhr; ein bisschen", "kind": "Laut-Sinn-Zeichen", "parts": [["灬", "Rest von 黑 schwarz"], ["占", "Lautteil", "zhàn"]], "story": "Langzeichen 點: 黑 „schwarz“ + 占 zhàn für den Klang – ein schwarzer Fleck, ein Punkt. Die Kurzform behält von 黑 nur die vier Punkte unten; Feuer 火 ist hier nicht gemeint. Daher auch 三点 „drei Uhr“ und 一点 „ein bisschen“."},
   "冖":{"py": "mì", "de": "Decke, bedecken", "kind": "Bildzeichen", "story": "Ein Tuch, das von oben über etwas gelegt ist. Als Bestandteil oben im Zeichen: 写, 军. Ohne den Punkt darauf – mit Punkt ist es 宀 „Dach“."},
-  "口":{"py": "kǒu", "de": "Mund; Öffnung", "kind": "Bildzeichen", "story": "Ein offener Mund. Als Bestandteil steht 口 für alles, was der Mund tut – 吃 essen, 喝 trinken, 叫 rufen – und für gesprochene Laute wie die Fragepartikel 吗. Auch Zählwort für Familienmitglieder: 三口人 „drei Personen“."}
+  "口":{"py": "kǒu", "de": "Mund; Öffnung", "kind": "Bildzeichen", "story": "Ein offener Mund. Als Bestandteil steht 口 für alles, was der Mund tut – 吃 essen, 喝 trinken, 叫 rufen – und für gesprochene Laute wie die Fragepartikel 吗. Auch Zählwort für Familienmitglieder: 三口人 „drei Personen“."},
+  "马":{"py": "mǎ", "de": "Pferd", "kind": "Bildzeichen", "story": "Ein Pferd von der Seite, aufgerichtet: Kopf mit Mähne oben, Beine und Schweif unten – im Langzeichen 馬 noch gut zu sehen, 马 ist dessen Kurzform. Als Lautteil sehr häufig: 妈 mā, 吗 ma, 骂 mà, 码 mǎ."}
 };
 
 // Every toneless pinyin syllable (from Make Me a Hanzi readings), ü as v.
@@ -2847,10 +2849,11 @@ function ziNoteBody(c){
     const reading = [info.py, info.de].filter(Boolean).map(esc).join(' · ');
     body = (reading ? `<p class="zi-de">${reading}</p>` : '')
       + (parts ? `<p class="zi-parts">${parts}</p>` : '')
-      + (story ? `<p class="example-de">${esc(story)}</p>` : '');
+      + (story ? `<p class="example-de">${esc(story)}</p>` : '')
+      + (info.en ? `<p class="example-de zi-en" lang="en">${esc(info.en)}</p>` : '');
     if(info.auto){
       const asked = charRequested(c);
-      body += `<p class="zi-auto">automatisch erstellt (Make Me a Hanzi, HanDeDict)
+      body += `<p class="zi-auto">automatisch erstellt (Make Me a Hanzi, HanDeDict${info.en ? '; Erklärung englisch, ungeprüft' : ''})
         <button class="zi-req" data-c="${esc(c)}"${asked ? ' disabled' : ''}>${asked ? 'angefragt ✓' : 'bessere Erklärung anfordern'}</button></p>`;
     }
   }

@@ -7,9 +7,10 @@
 // What a script can do honestly: pinyin, the kind (from MMAH's etymology
 // type), the parts with a German gloss for the meaning part and the reading
 // of the sound part, and a German meaning (HanDeDict's first sense, see
-// dict/handedict.tsv.gz). No stories: for sound-meaning characters the parts
-// row already says it all, and MMAH's English stories for pictographs and
-// ideographs would need translating and checking. MMAH's own errors (it calls
+// dict/handedict.tsv.gz). No German stories: for sound-meaning characters the
+// parts row already says it all. MMAH's English hint for pictographs and
+// ideographs ("A horse galloping to the left") is kept as is in `en`,
+// untranslated and unchecked; the app shows it as English. MMAH's own errors (it calls
 // 王 "a man bridging heaven and earth") carry over into the kind, which is why
 // the app labels these entries as automatic and offers to request a checked
 // one.
@@ -84,7 +85,7 @@ for (const m of chars.matchAll(/\["([^"]+)", "([^"]+)"\]/g)) {
 const deOf = new Map();
 for (const line of zlib.gunzipSync(fs.readFileSync(path.join(root, 'dict', 'handedict.tsv.gz'))).toString('utf8').split('\n')) {
   const [h, , m] = line.split('\t');
-  if (h && m && [...h].length === 1 && !deOf.has(h)) deOf.set(h, m.split(';')[0].trim().slice(0, 60));
+  if (h && m && [...h].length === 1 && !deOf.has(h)) deOf.set(h, m.split(';')[0].replace(/^Radikal Nr\. ?\d+ ?= ?/, '').trim().slice(0, 60));
 }
 
 const mmah = new Map();
@@ -106,6 +107,9 @@ for (const [c, d] of mmah) {
   const de = deOf.get(c);
   if (de) entry.de = de;
   if (KIND[e.type]) entry.kind = KIND[e.type];
+  // A sound-meaning hint is just the meaning part's English name ("water"),
+  // which the parts row already says in German.
+  if (e.hint && (e.type !== 'pictophonetic' || e.hint.split(' ').length > 2)) entry.en = e.hint;
   if (e.type === 'pictophonetic' && (e.semantic || e.phonetic)) {
     const parts = [];
     if (e.semantic) parts.push(gloss(e.semantic) ? [e.semantic, gloss(e.semantic)] : [e.semantic, 'Bedeutungsteil']);
@@ -117,8 +121,9 @@ for (const [c, d] of mmah) {
     // parts row the app shows right above it.
     entry.parts = parts;
     withParts++;
-  } else if (e.type === 'ideographic' || e.type === 'pictographic') {
+  } else if (e.type === 'ideographic') {
     // Parts from the plain decomposition when it is two or three components.
+    // Not for pictographs: 山 is a picture, not 凵 + 丨.
     const comps = (d.decomposition || '').replace(/[⿰-⿻？]/g, '');
     const list = [...comps].filter((x) => x.trim());
     if (list.length >= 2 && list.length <= 3 && list.every((x) => gloss(x))) { entry.parts = list.map((x) => [x, gloss(x)]); withParts++; }

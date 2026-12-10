@@ -159,7 +159,7 @@ dependency-free.
 // kind: Bildzeichen | Sinnzeichen | Laut-Sinn-Zeichen | Symbol | Kurzform
 // (radical short forms like 亻: parts = the full form, tappable); absent =
 // origin disputed. Characters not in CHARS fall back to dict/chars.json (automatic,
-// "auto": true, no story; see "Character breakdowns" below). parts[i][2] is the reading of a sound component ("Klang mǎ").
+// "auto": true, no German story, maybe MMAH's English hint as `en`; see "Character breakdowns" below). parts[i][2] is the reading of a sound component ("Klang mǎ").
 // Source: Make Me a Hanzi, checked; folk etymologies (我 = "hand + weapon",
 // 朋 = "two moons") deliberately not passed on — "Herkunft umstritten" instead.
 
@@ -351,7 +351,11 @@ characters plus some from user lists). Every other character gets an
 automatic entry from `dict/chars.json.gz`, built by `tools/build-chars.js`
 from Make Me a Hanzi (LGPL) and HanDeDict: pinyin, German meaning, kind and
 parts (meaning part glossed from a German table in the script, sound part
-with its reading) — **no story**. `charInfo(c)` picks CHARS first. Automatic
+with its reading) — **no German story**. Pictographs and ideographs keep
+MMAH's English hint as `en` (~2000 characters: "A horse galloping to the
+left"), shown in italics and labelled "Erklärung englisch, ungeprüft" — the
+user chose English over a translation; MMAH has errors (鸟 → 烏), so it stays
+unchecked. `charInfo(c)` picks CHARS first. Automatic
 entries are labelled "automatisch erstellt" in the app, with a button
 "bessere Erklärung anfordern" (PUT `/api/char-request`), which counts the
 request in `$DATA_DIR/char-requests.json` (`{char: {count, first, last}}`,
