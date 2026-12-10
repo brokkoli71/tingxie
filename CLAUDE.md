@@ -214,6 +214,11 @@ a tap opens that character's breakdown inline with a small looping stroke
 animation. Untouched, the card looks exactly as before — keep it opt-in.
 Inside a breakdown the components are tappable too: the note shows the
 component's own breakdown in place, with "← zurück zu …" (a trail per note).
+Above it a line keeps the component's role in the character it came from
+("in 写: Rest von 舄 xì"): a part's gloss is its role *there*, which may be
+far from its meaning on its own (王 in 望, 与 in 写). When writing `CHARS`,
+point a part at the component it really is where one exists (⺼, not 月,
+for flesh) and gloss lookalikes as what they stand for ("Rest von …").
 
 Two rules in code, `modeApplies()` and `answerFormat()`, and both are
 pedagogical rather than technical:

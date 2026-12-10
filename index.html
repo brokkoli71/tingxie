@@ -573,6 +573,10 @@
     border: 1px dashed var(--seal); border-radius: 10px; padding: 1px 8px; margin-left: 4px; cursor: pointer;
   }
   .zi-en{ font-style: italic; }
+  .zi-ctx{
+    margin: 0 0 6px; font-family:"JetBrains Mono", monospace; font-size: 11.5px;
+    color: var(--ink-soft);
+  }
   .zi-sub{
     color: inherit; background: none; border: none; padding: 0;
     cursor: pointer; border-bottom: 1px dotted var(--seal);
@@ -1195,7 +1199,7 @@ const CHARS = {
   "友":{"py": "yǒu", "de": "Freund", "kind": "Sinnzeichen", "parts": [["又", "Hand"]], "story": "Zwei rechte Hände nebeneinander – Freunde, die einander helfen."},
   "老":{"py": "lǎo", "de": "alt", "kind": "Bildzeichen", "parts": [["耂", "alt (Kopfteil)"], ["匕", "Stock"]], "story": "Ein alter Mensch mit langem Haar, gestützt auf einen Stock."},
   "师":{"py": "shī", "de": "Lehrer, Meister", "story": "Vereinfacht aus 師; ursprünglich „Heer, Truppe“, später „Lehrmeister“."},
-  "学":{"py": "xué", "de": "lernen", "kind": "Sinnzeichen", "parts": [["⺍", "Hände (vereinfacht)"], ["冖", "Dach"], ["子", "Kind"]], "story": "Vereinfacht aus 學: Hände über einem Kind 子 unter einem Dach – Unterricht."},
+  "学":{"py": "xué", "de": "lernen", "kind": "Sinnzeichen", "parts": [["⺍", "Hände (vereinfacht)"], ["冖", "Haus (vereinfacht)"], ["子", "Kind"]], "story": "Vereinfacht aus 學: Hände über einem Kind 子 unter einem Dach – Unterricht."},
   "生":{"py": "shēng", "de": "wachsen, geboren werden", "kind": "Bildzeichen", "parts": [["土", "Erde"]], "story": "Ein Spross wächst aus der Erde 土."},
   "习":{"py": "xí", "de": "üben", "kind": "Sinnzeichen", "story": "Vereinfacht aus 習 mit Flügeln 羽 – ein junger Vogel übt das Fliegen."},
   "家":{"py": "jiā", "de": "Familie, Zuhause", "kind": "Sinnzeichen", "parts": [["宀", "Dach"], ["豕", "Schwein"]], "story": "Ein Schwein 豕 unter dem Dach 宀 – Haus und Hof."},
@@ -1223,7 +1227,7 @@ const CHARS = {
   "回":{"py": "huí", "de": "zurückkehren", "kind": "Bildzeichen", "story": "Ein Wirbel – sich drehen, zurückkehren."},
   "坐":{"py": "zuò", "de": "sitzen", "kind": "Sinnzeichen", "parts": [["人", "Mensch (zweimal)"], ["土", "Erde"]], "story": "Zwei Menschen 人 sitzen auf der Erde 土."},
   "住":{"py": "zhù", "de": "wohnen", "kind": "Laut-Sinn-Zeichen", "parts": [["亻", "Mensch"], ["主", "Lautteil", "zhǔ"]], "story": "Mensch 亻 + 主 für den Klang."},
-  "爱":{"py": "ài", "de": "lieben", "kind": "Sinnzeichen", "parts": [["爫", "Hand"], ["冖", "Dach"], ["友", "Freund"]], "story": "Vereinfacht aus 愛 – dabei ging das Herz 心 verloren, übrig blieb 友."},
+  "爱":{"py": "ài", "de": "lieben", "kind": "Sinnzeichen", "parts": [["爫", "Rest von 旡 jì"], ["冖", "Rest von 旡 jì"], ["友", "Rest von 心 + 夂"]], "story": "Kurzform von 愛: Herz 心 + 旡 jì für den Klang, darunter ein Fuß 夂. In der Kurzform wurde aus 心 + 夂 der „Freund“ 友 – das Herz ging verloren. 爫 und 冖 oben sind nur Reste von 旡, keine Hand und keine Decke."},
   "喜":{"py": "xǐ", "de": "sich freuen", "kind": "Sinnzeichen", "parts": [["壴", "Trommel"], ["口", "Mund"]], "story": "Trommel 壴 und Mund 口 – Musik und Freude."},
   "欢":{"py": "huān", "de": "froh", "kind": "Laut-Sinn-Zeichen", "parts": [["又", "vereinfachter Lautteil"], ["欠", "offener Mund"]], "story": "Vereinfacht aus 歡; 欠 zeigt einen Menschen mit offenem Mund."},
   "谢":{"py": "xiè", "de": "danken", "kind": "Laut-Sinn-Zeichen", "parts": [["讠", "Sprache"], ["射", "Lautteil", "shè"]], "story": "Sprache 讠 + 射 für den Klang."},
@@ -1233,7 +1237,7 @@ const CHARS = {
   "飞":{"py": "fēi", "de": "fliegen", "kind": "Bildzeichen", "story": "Vereinfacht aus 飛: ein Vogel mit ausgebreiteten Flügeln."},
   "机":{"py": "jī", "de": "Maschine", "kind": "Laut-Sinn-Zeichen", "parts": [["木", "Holz"], ["几", "Lautteil", "jī"]], "story": "Holz 木 + 几 für den Klang; vereinfacht aus 機 (Webstuhl-Mechanik)."},
   "电":{"py": "diàn", "de": "Elektrizität", "kind": "Bildzeichen", "story": "Vereinfacht aus 電: ein Blitz aus einer Regenwolke 雨."},
-  "脑":{"py": "nǎo", "de": "Gehirn", "kind": "Sinnzeichen", "parts": [["月", "Fleisch, Körper"]], "story": "月 steht hier für Fleisch und Körper, rechts ein Schädel."},
+  "脑":{"py": "nǎo", "de": "Gehirn", "kind": "Sinnzeichen", "parts": [["⺼", "Fleisch, Körper"]], "story": "⺼ – sieht aus wie 月 „Mond“, steht aber für Fleisch und Körper –, rechts ein Schädel."},
   "衣":{"py": "yī", "de": "Kleidung", "kind": "Bildzeichen", "story": "Ein Gewand mit Kragen und Ärmeln."},
   "服":{"py": "fú", "de": "Kleidung; sich fügen", "kind": "Sinnzeichen", "parts": [["卩", "kniender Mensch"], ["又", "Hand"]], "story": "Eine Hand 又 drückt einen knienden Menschen 卩 nieder; „Kleidung“ kam später."},
   "桌":{"py": "zhuō", "de": "Tisch", "kind": "Laut-Sinn-Zeichen", "parts": [["卓", "hoch", "zhuó"], ["木", "Holz"]], "story": "Holz 木 + 卓 zhuó für den Klang."},
@@ -1250,7 +1254,7 @@ const CHARS = {
   "店":{"py": "diàn", "de": "Laden", "kind": "Laut-Sinn-Zeichen", "parts": [["广", "Gebäude"], ["占", "Lautteil", "zhàn"]], "story": "Gebäude 广 + 占 für den Klang."},
   "不":{"py": "bù", "de": "nicht", "story": "Herkunft umstritten; als „nicht“ entlehnt."},
   "是":{"py": "shì", "de": "sein", "parts": [["日", "Sonne"], ["疋", "Fuß"]], "story": "Herkunft umstritten."},
-  "有":{"py": "yǒu", "de": "haben", "kind": "Sinnzeichen", "parts": [["月", "Fleisch"]], "story": "Eine Hand hält ein Stück Fleisch 月 – haben."},
+  "有":{"py": "yǒu", "de": "haben", "kind": "Sinnzeichen", "parts": [["⺼", "Fleisch"]], "story": "Eine Hand hält ein Stück Fleisch – haben. Das 月 unten ist nicht der Mond, sondern ⺼ „Fleisch“."},
   "为":{"py": "wèi", "de": "für, tun", "kind": "Bildzeichen", "story": "Vereinfacht aus 爲: ursprünglich eine Hand, die einen Elefanten führt – „tun“."},
   "非":{"py": "fēi", "de": "nicht", "kind": "Bildzeichen", "story": "Zwei Flügel, die voneinander wegzeigen – Gegensatz, „nicht“."},
   "常":{"py": "cháng", "de": "oft", "kind": "Laut-Sinn-Zeichen", "parts": [["巾", "Tuch"], ["尚", "Lautteil", "shàng"]], "story": "Tuch 巾 + 尚 für den Klang."},
@@ -2942,14 +2946,21 @@ document.addEventListener('click', (e) => {
   const note = sub.closest('.zi-note');
   const body = note && note.querySelector('.zi-note-body');
   if(!body) return;
-  const trail = (note.dataset.trail || '').split(' ').filter(Boolean);
-  if(sub.classList.contains('zi-sub')){ trail.push(note.dataset.c); note.dataset.c = sub.dataset.c; }
-  else note.dataset.c = trail.pop() || note.dataset.c;
-  note.dataset.trail = trail.join(' ');
+  // The trail keeps, per step, the character we came from and what the
+  // component stood for there: a component's own entry gives its meaning on
+  // its own, which can be far from its role (王 in 望 is a person on the
+  // ground, 与 in 写 a remnant of 舄), so that role stays in view.
+  let trail = [];
+  try{ trail = JSON.parse(note.dataset.trail || '[]'); }catch(e){}
+  if(sub.classList.contains('zi-sub')){ trail.push({ c: note.dataset.c, role: sub.dataset.role || '' }); note.dataset.c = sub.dataset.c; }
+  else{ const last = trail.pop(); if(last) note.dataset.c = last.c; }
+  note.dataset.trail = JSON.stringify(trail);
   const anim = note.querySelector('.zi-anim');
   if(anim) startZiAnim(anim, note.dataset.c);
-  body.innerHTML = ziNoteBody(note.dataset.c)
-    + (trail.length ? `<p class="zi-auto"><button class="zi-req zi-back">← zurück zu ${esc(trail[trail.length - 1])}</button></p>` : '');
+  const from = trail[trail.length - 1];
+  body.innerHTML = (from && from.role ? `<p class="zi-ctx">in ${esc(from.c)}: ${esc(from.role)}</p>` : '')
+    + ziNoteBody(note.dataset.c)
+    + (from ? `<p class="zi-auto"><button class="zi-req zi-back">← zurück zu ${esc(from.c)}</button></p>` : '');
 });
 
 function ziNoteBody(c){
@@ -2964,7 +2975,7 @@ function ziNoteBody(c){
     const parts = (info.parts || []).map(p =>
       // A pure sound carrier needs no "Lautteil" label next to "Klang …".
       // The component itself is a button: its own breakdown, in place.
-      `<span class="zi-part"><button class="zi-sub" data-c="${esc(p[0])}">${esc(p[0])}</button>${p[2] && p[1] === 'Lautteil' ? '' : ' ' + esc(p[1])}${p[2] ? ` <i>Klang ${esc(p[2])}</i>` : ''}</span>`
+      `<span class="zi-part"><button class="zi-sub" data-c="${esc(p[0])}" data-role="${esc(p[1] === 'Lautteil' ? 'für den Klang' + (p[2] ? ' ' + p[2] : '') : p[1] + (p[2] ? ', Klang ' + p[2] : ''))}">${esc(p[0])}</button>${p[2] && p[1] === 'Lautteil' ? '' : ' ' + esc(p[1])}${p[2] ? ` <i>Klang ${esc(p[2])}</i>` : ''}</span>`
     ).join('<span class="zi-plus">+</span>');
     // An automatic entry without a story says so rather than "umstritten":
     // nothing was disputed, it just wasn't written yet.
