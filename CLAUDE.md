@@ -184,10 +184,17 @@ settings screen. User vocabulary for the axes is pinyin / deutsch / hanzi.
 | id | chip | prompt | answer (word) | answer (sentence) |
 |----|------|--------|---------------|-------------------|
 | `listen` | Hören | audio only | type pinyin | type pinyin |
-| `de2hz` | Schreiben | German meaning | draw the hanzi | **not offered** |
+| `de2hz` | Übersetzen | German meaning | draw the hanzi, or type pinyin | **not offered** |
 | `hz2de` | Lesen | hanzi | German meaning, self-assessed — no input | same |
 | `py2de` | Lautschrift | pinyin | German meaning, self-assessed — no input | same |
 | `zeichen` | Zeichen | word with the character blanked (你＿), pinyin, meaning | write the one character, stroke order checked (Hanzi Writer quiz) | — |
+
+Übersetzen (`de2hz`) is answered by drawing or by typing pinyin — a small
+"zeichnen | tippen" switch at the end of the card's prompt label line
+(`translateSwitchHtml()`, no extra row). One mode, one progress entry: the
+question is whether you know the word; forming strokes is Zeichen's job. The
+choice is per device (`translateForm`, `tingxie-uebersetzen` in localStorage),
+since drawing suits a phone and typing a keyboard.
 
 `zeichen` cards are **characters, not words**: one per distinct character of
 the active word items (sentence cards contribute none), in order of first
@@ -225,8 +232,8 @@ pedagogical rather than technical:
 
 - **Listening is always typed, never drawn.** What a listening card tests is
   whether you heard and parsed it, not whether you can form the strokes. The
-  canvas belongs to `de2hz` alone, where producing the character from its
-  meaning *is* the skill. Pinyin is entered plain — no tone marks.
+  canvas belongs to `de2hz` alone (Übersetzen, unless switched to "tippen").
+  Pinyin is entered plain — no tone marks.
 - **`de2hz` is not offered for sentences** — writing a whole sentence in hanzi
   from a German prompt is a translation exercise well beyond HSK2/3.
 

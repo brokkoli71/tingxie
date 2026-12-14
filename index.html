@@ -354,6 +354,29 @@
     margin-bottom: 6px;
     letter-spacing: 0.03em;
   }
+  /* Übersetzen: answer by zeichnen | tippen. A small two-part pill at the end
+     of the label line, same ink as "langsam" — no row of its own. */
+  .grid-label:has(.answer-switch){
+    display:flex; align-items:center; justify-content:space-between; gap: 8px;
+  }
+  .answer-switch{
+    display:inline-flex; flex-shrink:0;
+    border: 1.5px solid var(--ink-soft);
+    border-radius: 20px;
+    overflow:hidden;
+  }
+  .answer-switch button{
+    font: inherit;
+    background: transparent;
+    color: var(--ink-soft);
+    border: none;
+    padding: 4px 10px;
+    cursor: pointer;
+  }
+  .answer-switch button.on{
+    background: var(--ink-soft);
+    color: var(--card);
+  }
   textarea.grid-paper{
     width: 100%;
     min-height: 92px;
@@ -1733,7 +1756,7 @@ async function saveProgress(){
 // checked, instead of drawn freehand.
 const MODES = [
   { id: 'listen',  chip: 'Hören',     tag: 'Hören',     ask: 'Was hast du gehört?' },
-  { id: 'de2hz',   chip: 'Schreiben', tag: 'Schreiben', ask: 'Wie schreibt man das?' },
+  { id: 'de2hz',   chip: 'Übersetzen', tag: 'Übersetzen', ask: 'Wie schreibt man das?' },
   { id: 'hz2de',   chip: 'Lesen',     tag: 'Lesen',     ask: 'Was bedeutet das?' },
   { id: 'py2de',   chip: 'Lautschrift', tag: 'Lautschrift', ask: 'Was bedeutet das?' },
   { id: 'zeichen', chip: 'Zeichen',   tag: 'Zeichen',   ask: 'Schreib das fehlende Zeichen.' },
@@ -1764,6 +1787,16 @@ function applyMode(){
 }
 function modeInfo(id){ return MODES.find(m => m.id === id) || MODES[0]; }
 
+// Übersetzen (German → Chinese) is answered either by drawing the hanzi or by
+// typing pinyin — switched on the card. One mode and one progress entry
+// either way: the question is whether you know the word; forming the strokes
+// is what the Zeichen mode trains. The choice is per device (drawing is easy
+// on a phone, awkward with a mouse), in localStorage like "tingxie-draft".
+const TRANSLATE_FORMS = { draw: 'zeichnen', type: 'tippen' };
+const TRANSLATE_KEY = 'tingxie-uebersetzen';
+let translateForm = 'draw';
+try{ if(localStorage.getItem(TRANSLATE_KEY) === 'type') translateForm = 'type'; }catch(e){}
+
 // Not every mode makes sense for every item. Writing a whole sentence in hanzi
 // from a German prompt is a translation exercise, not dictation — far beyond
 // HSK2/3 and mostly a failure generator. Character items belong to "zeichen"
@@ -1778,15 +1811,16 @@ function modeApplies(mode, item){
 
 // How the answer is given:
 //   pinyin — type it. All listening cards: what's under test is whether you
-//            heard and parsed it, not whether you can form the strokes.
-//   canvas — draw the characters. Only de2hz, where producing the character
-//            from meaning is precisely the skill being trained.
+//            heard and parsed it, not whether you can form the strokes. Also
+//            de2hz when the learner switched it to "tippen".
+//   canvas — draw the characters. Only de2hz (unless switched to typing).
 //   stroke — one character, written stroke by stroke with the order checked
 //            (Hanzi Writer). Only zeichen.
 //   none   — nothing to enter, self-assessed on reveal
 function answerFormat(mode){
   if(mode === 'hz2de' || mode === 'py2de') return 'none';
   if(mode === 'listen') return 'pinyin';
+  if(mode === 'de2hz' && translateForm === 'type') return 'pinyin';
   if(mode === 'zeichen') return 'stroke';
   return 'canvas';
 }
@@ -2265,6 +2299,20 @@ function renderModeChips(){
   }
 }
 
+// The zeichnen | tippen switch on an Übersetzen card: same card, other input.
+function translateSwitchHtml(){
+  return `<span class="answer-switch" role="group" aria-label="Antwort">` +
+    Object.keys(TRANSLATE_FORMS).map(f =>
+      `<button data-form="${f}" aria-pressed="${f === translateForm}"${f === translateForm ? ' class="on"' : ''}>${TRANSLATE_FORMS[f]}</button>`
+    ).join('') + `</span>`;
+}
+function switchTranslate(form){
+  if(form === translateForm) return;
+  translateForm = form;
+  try{ localStorage.setItem(TRANSLATE_KEY, form); }catch(e){}
+  render();
+}
+
 // Sources: the bank's levels, sentence cards, then one chip per own list.
 // "＋ Liste" starts a new list and opens it; "bearbeiten" opens the selected
 // one (the newest of them if several), or the newest list if none is.
@@ -2343,10 +2391,10 @@ function renderEmptyDeck(cardEl){
     text = 'Wähl eine HSK-Stufe, Sätze oder eine eigene Liste.';
   } else if(noModes){
     title = 'Keine Übungsart ausgewählt.';
-    text = 'Wähl Hören, Schreiben, Lesen oder Zeichen.';
+    text = 'Wähl Hören, Übersetzen, Lesen, Lautschrift oder Zeichen.';
   } else {
     // Both halves chosen, still no cards: empty own lists, or a combination
-    // that yields nothing (sentences have no Schreiben/Zeichen cards).
+    // that yields nothing (sentences have no Übersetzen/Zeichen cards).
     const lists = vocab.lists.filter(l => sources.includes(l.id));
     const onlyLists = lists.length === sources.length;
     const emptyList = lists.find(l => !l.items.length);
@@ -2357,7 +2405,7 @@ function renderEmptyDeck(cardEl){
     } else {
       title = 'Diese Auswahl ergibt keine Karten.';
       text = sources.every(x => x === 'sent')
-        ? 'Sätze gibt es nur zum Hören, Lesen und als Lautschrift — nicht zum Schreiben oder als Zeichen.'
+        ? 'Sätze gibt es nur zum Hören, Lesen und als Lautschrift — nicht zum Übersetzen oder als Zeichen.'
         : 'Wähl eine andere Übungsart oder andere Wörter.';
     }
   }
@@ -2502,7 +2550,8 @@ function render(){
 
   // What the card shows before the reveal. "listen" gives away nothing but the
   // audio; the others show one side and ask for the other. Audio stays
-  // available everywhere, deliberately — in de2hz it's a pronunciation hint,
+  // available everywhere, deliberately — in de2hz it's a pronunciation hint
+  // (typing pinyin, it gives the answer away; also the learner's call),
   // and using it is the learner's call.
   const promptHtml =
     card.mode === 'de2hz' ? `<div class="prompt-de">${esc(item.meaning)}</div>` :
@@ -2517,11 +2566,17 @@ function render(){
   const isLearning = learning === card.key;
   const study = format === 'stroke' && isLearning;
   const offerLearn = !progress[card.key] && !learnedNow.has(card.key) && !isLearning && !revealed;
-  const askLabel = study ? 'Schau dir die Strichfolge an, dann schreib nach.' : mode.ask;
+  const askLabel = study ? 'Schau dir die Strichfolge an, dann schreib nach.'
+    : card.mode === 'de2hz' && format === 'pinyin' ? 'Wie heißt das auf Chinesisch?'
+    : mode.ask;
+  // Übersetzen: the answer-form switch rides in the label line, no extra row.
+  const labelHtml = card.mode === 'de2hz'
+    ? `<div class="grid-label">${askLabel}${translateSwitchHtml()}</div>`
+    : `<div class="grid-label">${askLabel}</div>`;
 
   const pinyinHtml = `
     <div class="grid-input-wrap">
-      <div class="grid-label">${askLabel}</div>
+      ${labelHtml}
       <textarea class="grid-paper" id="pinyinInput" rows="2"
         autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
         placeholder="pinyin …"></textarea>
@@ -2539,7 +2594,7 @@ function render(){
     </div>
   `;
 
-  const answerAreaHtml = wantsWriting ? canvasAreaHtml(askLabel)
+  const answerAreaHtml = wantsWriting ? canvasAreaHtml(labelHtml)
     : format === 'stroke' ? strokeHtml
     : format === 'pinyin' ? pinyinHtml
     : `<div class="prompt-hint">${mode.ask} Überleg dir die Antwort, dann aufdecken.</div>`;
@@ -2584,15 +2639,18 @@ function render(){
 
   const learnBtn = document.getElementById('learnBtn');
   if(learnBtn) learnBtn.onclick = learnCard;
+  cardEl.querySelectorAll('.answer-switch button').forEach(b => {
+    b.onclick = () => switchTranslate(b.dataset.form);
+  });
 
   if(format === 'stroke') setupStroke(card, study);
   else if(revealed || isLearning) showAnswer(card);
 }
 
-function canvasAreaHtml(askLabel){
+function canvasAreaHtml(labelHtml){
   return `
     <div class="grid-input-wrap">
-      <div class="grid-label">${askLabel}</div>
+      ${labelHtml}
       <div class="write-grid" id="writeGrid"></div>
       <div class="write-bar">
         <span class="write-pager" id="writePager">
@@ -3148,7 +3206,7 @@ function setupStroke(card, study){
 }
 
 // No library or no stroke data for this character: freehand canvas instead,
-// graded on reveal like a Schreiben card.
+// graded on reveal like an Übersetzen card.
 function strokeFallback(card){
   const wrap = document.getElementById('strokeWrap');
   if(!wrap) return;
