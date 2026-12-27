@@ -532,6 +532,7 @@
       <ul>
       <li>Wörterbuch: <a href="https://handedict.zydeo.net/" target="_blank" rel="noopener">HanDeDict</a> · <a href="https://creativecommons.org/licenses/by-sa/2.0/de/" target="_blank" rel="noopener">CC BY-SA 2.0 DE</a> · bearbeitet</li>
       <li>Zeichenerklärungen (automatisch): <a href="https://github.com/skishore/makemeahanzi" target="_blank" rel="noopener">Make Me a Hanzi</a> · <a href="https://www.gnu.org/licenses/lgpl-3.0.html" target="_blank" rel="noopener">LGPL-3.0</a> · bearbeitet, deutsche Bedeutungen aus HanDeDict</li>
+      <li>Herkunft (automatisch, teils): <a href="https://kaikki.org/dictionary/Chinese/" target="_blank" rel="noopener">Wiktionary über kaikki.org</a> · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> · bearbeitet</li>
       <li>Strichfolgen: <a href="https://hanziwriter.org/" target="_blank" rel="noopener">Hanzi Writer</a> · <a href="https://github.com/chanind/hanzi-writer/blob/master/LICENSE" target="_blank" rel="noopener">MIT</a>; Strichdaten aus Make Me a Hanzi · <a href="https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/ARPHICPL.TXT" target="_blank" rel="noopener">Arphic Public License</a></li>
       <li>Schriften: Google Fonts · <a href="https://openfontlicense.org/" target="_blank" rel="noopener">SIL Open Font License</a></li>
       <li>Abgeleitete Daten stehen unter denselben Lizenzen: <a href="https://github.com/brokkoli71/tingxie/blob/master/dict/LICENSE" target="_blank" rel="noopener">dict/LICENSE</a></li>
@@ -2735,7 +2736,8 @@ function showAnswer(card, opts = {}){
 // visual language as the example sentence.
 // ---- Automatic breakdowns ---------------------------------------------------
 // CHARS covers the bank's characters, hand-checked. Everything else comes
-// from dict/chars.json (tools/build-chars.js: Make Me a Hanzi + HanDeDict),
+// from dict/chars.json (tools/build-chars.js: Make Me a Hanzi + HanDeDict, the
+// origin from Wiktionary where it fits),
 // loaded once, labelled "automatisch" and carrying a button that asks for a
 // checked entry (PUT /api/char-request; the list is read when CHARS is
 // extended, see CLAUDE.md).
@@ -2833,7 +2835,8 @@ function ziNoteBody(c){
       + (info.en ? `<p class="example-de zi-en" lang="en">${esc(info.en)}</p>` : '');
     if(info.auto){
       const asked = charRequested(c);
-      body += `<p class="zi-auto">automatisch erstellt (Make Me a Hanzi, HanDeDict${info.en ? '; Erklärung englisch, ungeprüft' : ''})
+      // `wk`: the origin (kind, roles, sentence) is Wiktionary's, the shape Make Me a Hanzi's.
+      body += `<p class="zi-auto">automatisch erstellt (Make Me a Hanzi, ${info.wk ? 'Wiktionary, ' : ''}HanDeDict${info.en ? '; Erklärung englisch, ungeprüft' : ''})
         <button class="zi-req" data-c="${esc(c)}"${asked ? ' disabled' : ''}>${asked ? 'angefragt ✓' : 'bessere Erklärung anfordern'}</button></p>`;
     }
   }
