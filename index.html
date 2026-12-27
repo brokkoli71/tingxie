@@ -233,6 +233,10 @@
     margin-top: 10px;
   }
   .detail-stats b{ color: var(--ink); font-weight:600; }
+  .credits{ font-family:"JetBrains Mono", monospace; font-size: 11px; color: var(--ink-soft); margin-top: 10px; }
+  .credits summary{ cursor: pointer; }
+  .credits ul{ margin: 6px 0 0; padding-left: 16px; line-height: 1.6; }
+  .credits a{ color: inherit; }
 
   .mode-chips{
     display:flex;
@@ -812,6 +816,16 @@
     <div class="mode-chips" id="modeChips"></div>
     <div class="boxes" id="boxes"></div>
     <div class="detail-stats" id="detailStats"></div>
+    <details class="credits">
+      <summary>Quellen &amp; Lizenzen</summary>
+      <ul>
+      <li>Wörterbuch: <a href="https://handedict.zydeo.net/" target="_blank" rel="noopener">HanDeDict</a> · <a href="https://creativecommons.org/licenses/by-sa/2.0/de/" target="_blank" rel="noopener">CC BY-SA 2.0 DE</a> · bearbeitet</li>
+      <li>Zeichenerklärungen (automatisch): <a href="https://github.com/skishore/makemeahanzi" target="_blank" rel="noopener">Make Me a Hanzi</a> · <a href="https://www.gnu.org/licenses/lgpl-3.0.html" target="_blank" rel="noopener">LGPL-3.0</a> · bearbeitet, deutsche Bedeutungen aus HanDeDict</li>
+      <li>Strichfolgen: <a href="https://hanziwriter.org/" target="_blank" rel="noopener">Hanzi Writer</a> · <a href="https://github.com/chanind/hanzi-writer/blob/master/LICENSE" target="_blank" rel="noopener">MIT</a>; Strichdaten aus Make Me a Hanzi · <a href="https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/ARPHICPL.TXT" target="_blank" rel="noopener">Arphic Public License</a></li>
+      <li>Schriften: Google Fonts · <a href="https://openfontlicense.org/" target="_blank" rel="noopener">SIL Open Font License</a></li>
+      <li>Abgeleitete Daten stehen unter denselben Lizenzen: <a href="https://github.com/brokkoli71/tingxie/blob/master/dict/LICENSE" target="_blank" rel="noopener">dict/LICENSE</a></li>
+      </ul>
+    </details>
   </div>
 
   <!-- Hidden by default; updateVoiceBanner() fills in the actual reason. -->
@@ -3808,7 +3822,7 @@ function renderEditor(){
       <button class="write-tool ed-danger" id="edDelete">Liste löschen</button>
       <button class="primary-btn" id="edDone">Fertig</button>
     </div>
-    <p class="ed-credit">Vorschläge „externes Wörterbuch“: <a href="https://handedict.zydeo.net/" target="_blank" rel="noopener">HanDeDict</a>, CC BY-SA 2.0 DE — bitte prüfen.</p>
+    <p class="ed-credit">Vorschläge „externes Wörterbuch“: <a href="https://handedict.zydeo.net/" target="_blank" rel="noopener">HanDeDict</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/de/" target="_blank" rel="noopener">CC BY-SA 2.0 DE</a>, bearbeitet — bitte prüfen.</p>
   `;
   renderWords(list);
 
