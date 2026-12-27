@@ -367,7 +367,16 @@ with its reading) — **no German story**. Pictographs and ideographs keep
 MMAH's English hint as `en` (~2000 characters: "A horse galloping to the
 left"), shown in italics and labelled "Erklärung englisch, ungeprüft" — the
 user chose English over a translation; MMAH has errors (鸟 → 烏), so it stays
-unchecked. `charInfo(c)` picks CHARS first. Automatic
+unchecked. Where English Wiktionary (kaikki.org's extract, a second,
+optional argument to the build) tells the origin and its parts are the
+components the character is drawn with, the origin is Wiktionary's instead
+(`"wk": true`, `tools/wiktionary.js`): kind, meaning vs sound part, and its
+first sentence as `en`. Make Me a Hanzi stays the source of the shape.
+Against CHARS, Wiktionary's kind agrees in 85 % of characters, MMAH's in
+74 % (MMAH calls 你, 他, 听, 字 ideographic, with folk hints); an MMAH hint
+is dropped where Wiktionary contradicts its kind. A simplified form told
+under its traditional one counts only where the changed component is said
+the same (馬 → 马; not 陰's 侌 → 阴's 月). `charInfo(c)` picks CHARS first. Automatic
 entries are labelled "automatisch erstellt" in the app, with a button
 "bessere Erklärung anfordern" (PUT `/api/char-request`), which counts the
 request in `$DATA_DIR/char-requests.json` (`{char: {count, first, last}}`,
@@ -376,9 +385,10 @@ nothing about who asked).
 **Maintenance, for a future session:** read the requests
 (`ssh truenas_admin@truenas-scale cat /mnt/app_stripe/apps/tingxie/tingxie/data/char-requests.json`,
 or `GET /api/char-request`), write checked `CHARS` entries for them, most
-requested first, in the existing style — Make Me a Hanzi as a source, folk
+requested first, in the existing style — Make Me a Hanzi and Wiktionary as sources, folk
 etymologies left out, "Herkunft umstritten" when unsure. Then rebuild
-`dict/chars.json.gz` (the script skips characters CHARS already has) and
+`dict/chars.json.gz` (`node tools/build-chars.js <dictionary.txt> <kaikki-Chinese.jsonl>`;
+the script skips characters CHARS already has) and
 remove the handled characters from the requests file.
 
 ## Example sentences (`EXAMPLES`)

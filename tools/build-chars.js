@@ -2,7 +2,16 @@
 // character in Make Me a Hanzi (dictionary.txt, LGPL-3.0+), in the shape of
 // CHARS in index.html, plus "auto": true. Run by hand when updating:
 //
-//   node tools/build-chars.js path/to/makemeahanzi/dictionary.txt
+//   node tools/build-chars.js path/to/makemeahanzi/dictionary.txt [kaikki-Chinese.jsonl]
+//
+// With the second file, English Wiktionary's glyph origins (tools/wiktionary.js)
+// take over the origin where they fit: the kind, which part gives the meaning
+// and which the sound, and an English sentence. Make Me a Hanzi stays the
+// source of the shape — which components a character is drawn with — so
+// Wiktionary is used only where its parts are those components (人 for 亻, and
+// for a simplified form, 馬 for 马 as its `Han simp` says). Checked against
+// tingxie's own CHARS, Wiktionary's kind agrees in 85 % of characters, MMAH's
+// in 74 %: MMAH calls 你, 他, 听, 字 "ideographic", with folk hints.
 //
 // What a script can do honestly: pinyin, the kind (from MMAH's etymology
 // type), the parts with a German gloss for the meaning part and the reading
@@ -18,8 +27,10 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 
-const src = process.argv[2];
-if (!src) { console.error('usage: node tools/build-chars.js dictionary.txt'); process.exit(1); }
+const { readOrigins } = require('./wiktionary');
+
+const [src, kaikki] = process.argv.slice(2);
+if (!src) { console.error('usage: node tools/build-chars.js dictionary.txt [kaikki-Chinese.jsonl]'); process.exit(1); }
 const root = path.join(__dirname, '..');
 
 // German glosses for meaning components. Checked entries in CHARS come
@@ -97,9 +108,91 @@ for (const line of fs.readFileSync(src, 'utf8').split('\n')) {
 const firstReading = (c) => { const d = mmah.get(c); return d && d.pinyin && d.pinyin[0] || ''; };
 const gloss = (c) => GLOSS[c] || (deOf.get(c) && deOf.get(c).split(/[,(]/)[0].trim()) || '';
 
+// Radical forms as they stand in a character, and the full character
+// Wiktionary names for them (你 is 人 + 尔 there, 亻 + 尔 in Make Me a Hanzi).
+const FULL = { '亻': '人', '氵': '水', '扌': '手', '忄': '心', '艹': '艸', '犭': '犬', '讠': '言', '訁': '言', '钅': '金', '釒': '金',
+  '饣': '食', '飠': '食', '纟': '糸', '糹': '糸', '冫': '仌', '礻': '示', '衤': '衣', '刂': '刀', '月': '肉', '⺼': '肉', '王': '玉',
+  '灬': '火', '攵': '攴', '罒': '网', '辶': '辵', '⻌': '辵', '阝': '阜', '氺': '水', '爫': '爪', '⺮': '竹', '耂': '老', '覀': '襾',
+  '𧾷': '足', '⻊': '足', '牜': '牛', '𠆢': '人', '丷': '八', '⺈': '刀', '龵': '手', '㐅': '五' };
+const same = (form, part) => form === part || FULL[form] === part || (part === '冰' && form === '冫') || (part === '邑' && form === '阝');
+
+// A character's components as Make Me a Hanzi draws them: the top-level
+// operands of its description and every character inside it.
+const ARITY = { '⿲': 3, '⿳': 3 };
+function componentsOf(ids) {
+  const leaves = [...(ids || '')].filter((x) => !/[⿰-⿻？]/.test(x));
+  const top = [];
+  const chars = [...(ids || '')];
+  let at = 0;
+  const operand = () => {
+    const start = at;
+    const op = chars[at++];
+    if (/[⿰-⿻]/.test(op)) for (let n = ARITY[op] || 2; n > 0; n--) operand();
+    return chars.slice(start, at).join('');
+  };
+  if (chars.length && /[⿰-⿻]/.test(chars[0])) { const op = chars[at++]; for (let n = ARITY[op] || 2; n > 0; n--) top.push(operand()); }
+  return [...new Set([...top.filter((x) => [...x].length === 1), ...leaves])];
+}
+
 const KIND = { pictographic: 'Bildzeichen', ideographic: 'Sinnzeichen', pictophonetic: 'Laut-Sinn-Zeichen' };
+// The rest waits for the extract, read as a stream.
+(async () => {
+const origins = kaikki ? await readOrigins(kaikki) : null;
+const toneless = (py) => (py || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const words = (t) => new Set((t.toLowerCase().match(/[a-z]+/g) || []).filter((w) => !['a', 'an', 'the', 'of', 'to', 'and'].includes(w)));
+
+// The entry as Wiktionary tells the origin, over the shape Make Me a Hanzi
+// gives — or null where Wiktionary has no origin, or its parts are not the
+// components the character is drawn with (书 is told under 書 as 聿 + 者).
+function wiktionaryEntry(c, d, entry) {
+  let origin = origins.get(c);
+  let simplified = {};
+  if (origin && !origin.kind && origin.from && origins.get(origin.from)) {
+    simplified = origin.simplified;
+    origin = origins.get(origin.from);
+  }
+  if (!origin || !origin.kind) return null;
+  const comps = componentsOf(d.decomposition);
+  const used = new Set();
+  const parts = [];
+  for (const part of origin.parts) {
+    const target = simplified[part.char] || part.char;
+    // A simplified component stands for the old one only if it is said the
+    // same (馬 → 马 mǎ); 陰's sound part 侌 yīn became 月 yuè, which says nothing.
+    if (target !== part.char && toneless(firstReading(target)) !== toneless(firstReading(part.char))) return null;
+    const form = comps.find((x) => !used.has(x) && same(x, target));
+    if (!form) return null;
+    used.add(form);
+    parts.push({ form, full: target, role: part.role });
+  }
+  const told = { py: entry.py, auto: true, wk: true, kind: origin.kind };
+  if (entry.de) told.de = entry.de;
+  const glossOf = (p) => gloss(p.form) || gloss(p.full);
+  if (origin.kind === 'Laut-Sinn-Zeichen' && parts.length >= 2 && parts.every((p) => p.role)) {
+    // Meaning first, then sound, as every other entry in the app reads.
+    told.parts = [...parts].sort((x, y) => (x.role === 'sound') - (y.role === 'sound')).map((p) => {
+      if (p.role === 'meaning') return [p.form, glossOf(p) || 'Bedeutungsteil'];
+      const r = firstReading(p.form) || firstReading(p.full);
+      return r ? [p.form, 'Lautteil', r] : [p.form, 'Lautteil'];
+    });
+  } else if (origin.kind === 'Laut-Sinn-Zeichen' && entry.kind === 'Laut-Sinn-Zeichen' && entry.parts) {
+    told.parts = entry.parts; // Wiktionary names no roles; Make Me a Hanzi's agree on the kind
+  } else if (origin.kind === 'Sinnzeichen' && parts.length >= 2 && parts.every(glossOf)) {
+    told.parts = parts.map((p) => [p.form, glossOf(p)]);
+  }
+  // Wiktionary's sentence, unless it only repeats the meaning ("the sun");
+  // else Make Me a Hanzi's hint, but only where both agree on the kind — a
+  // hint for a kind Wiktionary contradicts is the folk etymology ("Pronoun 尔
+  // for a person 亻").
+  const sentence = origin.explanation;
+  if (sentence && ![...words(sentence)].every((w) => words(d.definition || '').has(w))) told.en = sentence;
+  else if (entry.en && entry.kind === origin.kind) told.en = entry.en;
+  if (told.kind !== entry.kind) kindChanged++;
+  return told;
+}
+
 const out = {};
-let withParts = 0;
+let withParts = 0, fromWiktionary = 0, kindChanged = 0;
 for (const [c, d] of mmah) {
   if (handChecked.has(c)) continue; // the checked entry in CHARS stays the source
   const e = d.etymology || {};
@@ -128,8 +221,11 @@ for (const [c, d] of mmah) {
     const list = [...comps].filter((x) => x.trim());
     if (list.length >= 2 && list.length <= 3 && list.every((x) => gloss(x))) { entry.parts = list.map((x) => [x, gloss(x)]); withParts++; }
   }
-  out[c] = entry;
+  const told = origins && wiktionaryEntry(c, d, entry);
+  if (told) fromWiktionary++;
+  out[c] = told || entry;
 }
 const dest = path.join(root, 'dict', 'chars.json.gz');
 fs.writeFileSync(dest, zlib.gzipSync(JSON.stringify(out), { level: 9 }));
-console.log(`${Object.keys(out).length} characters (${withParts} with parts), ${handChecked.size} hand-checked skipped -> ${dest} (${fs.statSync(dest).size} bytes)`);
+console.log(`${Object.keys(out).length} characters (${withParts} with parts from Make Me a Hanzi; ${fromWiktionary} told by Wiktionary, ${kindChanged} of them with another kind), ${handChecked.size} hand-checked skipped -> ${dest} (${fs.statSync(dest).size} bytes)`);
+})();
