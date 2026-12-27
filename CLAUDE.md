@@ -2,6 +2,10 @@
 
 Project context for Claude Code. Read this before making changes.
 
+> **Branch `redesign`:** an experimental UI. Features, data and logic are as
+> described below, but the interface follows `REDESIGN.md`, not the
+> "Design system" section (palette, fonts, stamps, chips) further down.
+
 ## What this is
 
 **tingxie** (听写, "dictation") is a browser-based Chinese listening-dictation

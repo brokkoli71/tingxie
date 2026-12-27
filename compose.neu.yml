@@ -1,0 +1,24 @@
+# Second instance for the experimental redesign (branch "redesign"), next to
+# the live app on the same box. Use as an override of the no-build compose:
+#
+#   docker compose -p tingxie-neu -f compose.nobuild.yml -f compose.neu.yml up -d
+#
+# Own container names and host port (8478), so it never touches the live
+# "tingxie" containers. Progress lives in this checkout's ./data unless
+# TINGXIE_DATA points elsewhere, e.g. the live app's data directory to try the
+# redesign with real progress (same file format; last write wins between the
+# two, as between two devices).
+
+services:
+  tingxie:
+    container_name: tingxie-neu
+    ports: !override
+      - "${TINGXIE_BIND:-0.0.0.0}:${TINGXIE_NEU_PORT:-8478}:8080"
+    volumes: !override
+      - ./:/app:ro
+      - ${TINGXIE_DATA:-./data}:/data
+  tts:
+    container_name: tingxie-neu-tts
+    volumes: !override
+      - ./tts:/app/tts:ro
+      - ${TINGXIE_DATA:-./data}/tts-cache:/cache

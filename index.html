@@ -2,10 +2,11 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>TingXie</title>
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#f1ede2">
+<meta name="theme-color" content="#f7f5f0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)">
 <meta name="application-name" content="TingXie">
 <!-- iOS ignores the manifest, so name and icon are set separately here. -->
 <meta name="apple-mobile-web-app-title" content="TingXie">
@@ -18,811 +19,511 @@
 <!-- Stroke order + stroke-checked writing for the Zeichen mode. Pinned, and
      async: the app works without it and falls back to the freehand canvas. -->
 <script async src="https://cdn.jsdelivr.net/npm/hanzi-writer@3.7.3/dist/hanzi-writer.min.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Noto+Serif+SC:wght@400;600&display=swap" rel="stylesheet">
 <style>
+  /* tingxie — redesign "Stille": quiet paper, one accent, the content at the
+     centre and every action in the thumb zone. */
   :root{
-    --paper: #f1ede2;
-    --paper-line: #b9c3cf;
-    --ink: #211f1a;
-    --ink-soft: #57534a;
-    --seal: #b3352a;
-    --seal-dark: #8c2a21;
-    --jade: #3d6a55;
-    --jade-soft: #e4ede8;
-    --card: #fbf9f3;
-    --shadow: rgba(33,31,26,0.14);
-    --radius: 14px;
+    --bg: #f7f5f0;
+    --surface: #ffffff;
+    --surface-2: #efece5;
+    --ink: #1b1a17;
+    --ink-2: #5d594f;
+    --ink-3: #8c877c;
+    --line: #e4dfd4;
+    --guide: #d9d3c6;
+    --accent: #b5382a;
+    --accent-2: #9a2e22;
+    --on-accent: #ffffff;
+    --ok: #2d6a52;
+    --ok-soft: #e3efe8;
+    --hw-outline: #e2ddd1;
+    --shadow: 0 1px 2px rgba(27,26,23,.04), 0 8px 24px rgba(27,26,23,.06);
+    --radius: 16px;
+    --sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --hanzi: "Noto Serif SC", "Songti SC", serif;
+    --ease: cubic-bezier(.2,.7,.2,1);
+    color-scheme: light dark;
   }
-  * { box-sizing: border-box; }
-  html, body {
-    margin:0; padding:0;
-    background: var(--paper);
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg: #141311;
+      --surface: #1d1b18;
+      --surface-2: #26231f;
+      --ink: #eeeae2;
+      --ink-2: #aba597;
+      --ink-3: #7d776b;
+      --line: #322f29;
+      --guide: #3b372f;
+      --accent: #e06a55;
+      --accent-2: #f08470;
+      --on-accent: #1b0e0b;
+      --ok: #74b799;
+      --ok-soft: #1f2e27;
+      --hw-outline: #34312a;
+      --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+    }
+  }
+  *{ box-sizing: border-box; }
+  html, body{ margin: 0; padding: 0; }
+  body{
+    background: var(--bg);
     color: var(--ink);
-    font-family: "Source Serif 4", Georgia, serif;
+    font: 400 16px/1.5 var(--sans);
     -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    min-height: 100dvh;
   }
-  body {
-    min-height: 100vh;
-    display:flex;
-    justify-content:center;
-    padding: 28px 16px 60px;
-    background-image:
-      linear-gradient(var(--paper-line) 1px, transparent 1px),
-      linear-gradient(90deg, var(--paper-line) 1px, transparent 1px);
-    background-size: 34px 34px;
-    background-position: center;
-    background-color: var(--paper);
-    background-attachment: local;
-    opacity: 1;
-  }
-  body::before{ content:none; }
-  .bg-wash{
-    position: fixed; inset:0; z-index:-1;
-    background: var(--paper);
-  }
-  .grid-wash{
-    position: fixed; inset:0; z-index:-1;
-    background-image:
-      linear-gradient(rgba(185,195,207,0.35) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(185,195,207,0.35) 1px, transparent 1px);
-    background-size: 34px 34px;
-    mask-image: radial-gradient(ellipse 80% 60% at 50% 20%, black 40%, transparent 90%);
-  }
-  .wrap{ width:100%; max-width: 540px; }
+  button{ font: inherit; color: inherit; cursor: pointer; }
+  button:disabled{ cursor: default; }
+  :focus-visible{ outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 10px; }
+  .is-hidden{ display: none !important; }
+  .sr-only{ position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 
-  header{ margin-bottom: 12px; }
-  h1{
-    font-family: "Noto Serif SC", "Source Serif 4", serif;
-    font-weight: 700;
-    font-size: 40px;
-    margin: 0 0 4px;
-    display:flex;
-    align-items:baseline;
-    gap: 12px;
+  /* ---- Shell ---------------------------------------------------------- */
+  .app{
+    max-width: 560px; margin: 0 auto;
+    min-height: 100dvh;
+    display: flex; flex-direction: column;
+    padding: 0 20px;
   }
-  h1 .latin{
-    font-family: "Source Serif 4", serif;
-    font-size: 17px;
-    font-weight: 400;
-    font-style: italic;
-    color: var(--ink-soft);
+  .bar{
+    position: sticky; top: 0; z-index: 5;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 60px;
+    background: color-mix(in srgb, var(--bg) 88%, transparent);
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   }
-  .stats{
-    font-family:"JetBrains Mono", monospace;
-    font-size: 12.5px;
-    color: var(--ink-soft);
-    display:flex;
-    gap: 14px;
-    flex-wrap: wrap;
-    margin-top: 10px;
+  .brand{
+    font: 600 22px/1 var(--hanzi);
+    letter-spacing: .04em;
+    border: 0; background: none; padding: 8px 4px; margin-left: -4px;
   }
-  .stats b{ color: var(--ink); font-weight:600; }
+  .deck-btn{
+    display: inline-flex; align-items: center; gap: 10px;
+    min-height: 40px; padding: 0 12px 0 16px;
+    border: 1px solid var(--line); border-radius: 999px;
+    background: var(--surface);
+    font-weight: 500; font-size: 15px;
+    transition: border-color .2s var(--ease), background .2s var(--ease);
+  }
+  .deck-btn:hover{ border-color: var(--ink-3); }
+  .deck-btn svg{ width: 16px; height: 16px; color: var(--ink-2); }
+  .stats{ display: contents; }
+  .due{
+    min-width: 24px; height: 24px; padding: 0 7px;
+    display: inline-grid; place-items: center;
+    border-radius: 999px; background: var(--surface-2);
+    font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums;
+    color: var(--ink-2);
+  }
+  .due.zero{ background: var(--ok-soft); color: var(--ok); }
+  .progress{ height: 2px; background: var(--line); border-radius: 2px; overflow: hidden; }
+  .progress i{ display: block; height: 100%; width: 0; background: var(--ink); transition: width .4s var(--ease); }
 
-  .boxes{ display:flex; gap:6px; margin-top:10px; }
-  .box-stamp{
-    width: 34px; height: 34px;
-    border: 1.5px solid var(--ink-soft);
-    border-radius: 3px;
-    display:flex; flex-direction:column; align-items:center; justify-content:center;
-    font-family:"JetBrains Mono", monospace;
-    font-size: 10px;
-    color: var(--ink-soft);
-    background: transparent;
-  }
-  .box-stamp .n{ font-size: 13px; font-weight:600; color: var(--ink); line-height:1;}
-  .box-stamp.filled{ border-color: var(--seal); color: var(--seal-dark); }
-  .box-stamp.filled .n{ color: var(--seal); }
-  .box-stamp.mastered{ border-color: var(--jade); }
-  .box-stamp.mastered .n{ color: var(--jade); }
+  .voice-warning{ display: none; margin-top: 12px; font-size: 13px; color: var(--ink-2); text-align: center; }
+  .voice-warning.show{ display: block; }
 
+  /* ---- Card stage ----------------------------------------------------- */
   .card{
-    background: var(--card);
-    border-radius: var(--radius);
-    box-shadow: 0 10px 30px var(--shadow), 0 1px 0 rgba(255,255,255,0.5) inset;
-    padding: 26px 24px 24px;
-    position: relative;
-    border: 1px solid rgba(33,31,26,0.06);
+    flex: 1;
+    display: flex; flex-direction: column;
+    padding: 28px 0 24px;
+    animation: enter .35s var(--ease);
   }
-  .tag{
-    position:absolute;
-    top: -12px; left: 22px;
-    background: var(--card);
-    border: 1.5px solid var(--seal);
-    color: var(--seal-dark);
-    font-family:"JetBrains Mono", monospace;
-    font-size: 11px;
-    letter-spacing: 0.04em;
-    padding: 3px 9px;
-    border-radius: 4px;
-    transform: rotate(-2.5deg);
-    box-shadow: 1px 1px 0 rgba(179,53,42,0.15);
+  .card.swap{ animation: none; }
+  @keyframes enter{ from{ opacity: 0; transform: translateY(6px); } to{ opacity: 1; transform: none; } }
+  .meta{
+    display: flex; justify-content: center; gap: 8px;
+    font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase;
+    color: var(--ink-3);
   }
+  .ask{ text-align: center; color: var(--ink-2); font-size: 15px; margin: 6px 0 0; }
+  .prompt{ text-align: center; margin: 28px 0 8px; }
+  .prompt-de{ font-size: clamp(26px, 7vw, 34px); font-weight: 500; line-height: 1.25; letter-spacing: -.01em; }
+  .prompt-hz{ font: 400 clamp(52px, 15vw, 76px)/1.15 var(--hanzi); letter-spacing: .04em; }
+  .prompt-py{ font-size: clamp(28px, 8vw, 38px); font-weight: 400; letter-spacing: .01em; }
+  .prompt-zi .pz-word{ font: 400 clamp(48px, 14vw, 68px)/1.15 var(--hanzi); letter-spacing: .06em; }
+  .prompt-zi .pz-py{ font-size: 20px; color: var(--ink-2); margin-top: 6px; }
+  .prompt-zi .pz-de{ font-size: 17px; margin-top: 2px; }
+  .prompt-zi .pz-gloss{ font-size: 14px; color: var(--ink-3); margin-top: 4px; }
 
-  .controls-row{
-    display:flex;
-    align-items:center;
-    gap: 12px;
-    margin: 10px 0 20px;
-  }
+  /* Audio: in Hören the play button *is* the prompt. */
+  .audio{ display: flex; align-items: center; justify-content: center; gap: 12px; margin: 12px 0 4px; }
   .play-btn{
-    width: 62px; height: 62px;
-    border-radius: 50%;
-    background: var(--seal);
-    color: #fdf6ee;
-    border: none;
-    display:flex; align-items:center; justify-content:center;
-    cursor: pointer;
-    box-shadow: 0 4px 10px rgba(179,53,42,0.35);
-    transition: transform 0.12s ease;
-    flex-shrink:0;
+    width: 52px; height: 52px; border-radius: 50%;
+    display: grid; place-items: center;
+    border: 1px solid var(--line); background: var(--surface);
+    box-shadow: var(--shadow);
+    transition: transform .15s var(--ease), border-color .2s var(--ease);
   }
-  .play-btn:active{ transform: scale(0.93); }
-  .play-btn svg{ width: 24px; height:24px; }
+  .play-btn:hover{ border-color: var(--ink-3); }
+  .play-btn:active{ transform: scale(.95); }
+  .play-btn svg{ width: 22px; height: 22px; }
+  .audio.hero{ flex-direction: column; gap: 16px; margin: 40px 0 16px; }
+  .audio.hero .play-btn{ width: 112px; height: 112px; background: var(--ink); color: var(--bg); border: 0; }
+  .audio.hero .play-btn svg{ width: 40px; height: 40px; }
+  .play-btn.playing{ animation: pulse 1.2s var(--ease) infinite; }
+  @keyframes pulse{ 50%{ box-shadow: 0 0 0 10px color-mix(in srgb, var(--ink) 8%, transparent); } }
+  .pill{
+    display: inline-flex; align-items: center; gap: 6px;
+    min-height: 36px; padding: 0 14px;
+    border: 1px solid var(--line); border-radius: 999px; background: transparent;
+    font-size: 14px; color: var(--ink-2);
+    transition: all .2s var(--ease);
+  }
+  .pill svg{ width: 16px; height: 16px; }
+  .pill:hover{ border-color: var(--ink-3); color: var(--ink); }
+  .pill.active{ background: var(--ink); border-color: var(--ink); color: var(--bg); }
 
-  .rate-toggle{
-    font-family:"JetBrains Mono", monospace;
-    font-size: 12px;
-    background: transparent;
-    border: 1.5px solid var(--ink-soft);
-    color: var(--ink-soft);
-    border-radius: 20px;
-    padding: 7px 13px;
-    cursor: pointer;
+  /* ---- Answer input --------------------------------------------------- */
+  .grid-input-wrap{ margin: 24px 0 0; display: flex; flex-direction: column; align-items: center; }
+  .grid-label{ font-size: 14px; color: var(--ink-2); text-align: center; margin-bottom: 12px; display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
+  .type-in{
+    width: 100%; max-width: 420px;
+    border: 0; border-bottom: 1.5px solid var(--line);
+    background: transparent; color: var(--ink);
+    font: 400 24px/1.4 var(--sans); text-align: center;
+    padding: 10px 4px; resize: none;
+    transition: border-color .2s var(--ease);
   }
-  /* "erst lernen": same pill as "langsam", in seal red, only on unseen cards. */
-  .learn-btn{
-    font-family:"JetBrains Mono", monospace;
-    font-size: 12px;
-    background: transparent;
-    border: 1.5px solid var(--seal);
-    color: var(--seal-dark);
-    border-radius: 20px;
-    padding: 7px 13px;
-    cursor: pointer;
-  }
-  /* Login email: rides in the box-stamp row's spare width, so it costs no
-     vertical space. Truncated, full address in the title. */
-  .whoami{
-    margin-left: auto;
-    align-self: flex-end;
-    min-width: 0;
-    max-width: 50%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font-family:"JetBrains Mono", monospace;
-    font-size: 11px;
-    color: var(--ink-soft);
-  }
-  .rate-toggle.active{
-    border-color: var(--jade);
-    color: var(--jade);
-    background: var(--jade-soft);
-  }
-  /* Handwriting area: one 米字格 cell per character, like squared practice
-     paper. Answers are drawn, not typed — writing is the point of the app. */
-  /* Compact top bar: title, the one number that matters, and a disclosure for
-     everything that isn't needed while answering a card. */
-  .topbar{
-    display:flex;
-    align-items:baseline;
-    gap: 12px;
-    margin-bottom: 10px;
-  }
-  .topbar .stats{ margin: 0; }
-  .details-toggle{
-    margin-left:auto;
-    font-family:"JetBrains Mono", monospace;
-    font-size: 14px;
-    line-height: 1;
-    background: transparent;
-    border: 1.5px solid var(--ink-soft);
-    color: var(--ink-soft);
-    border-radius: 50%;
-    width: 28px; height: 28px;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-  .details-toggle[aria-expanded="true"]{ border-color: var(--seal); color: var(--seal-dark); }
-  .details.is-hidden{ display:none; }
-  .details{ margin-bottom: 14px; }
-  .detail-stats{
-    font-family:"JetBrains Mono", monospace;
-    font-size: 11px;
-    color: var(--ink-soft);
-    margin-top: 10px;
-  }
-  .detail-stats b{ color: var(--ink); font-weight:600; }
+  .type-in::placeholder{ color: var(--ink-3); }
+  .type-in:focus{ outline: none; border-bottom-color: var(--ink); }
 
-  .mode-chips{
-    display:flex;
-    gap: 8px;
-    flex-wrap:wrap;
-    margin: 0 0 10px;
-  }
-  .mode-chip{
-    font-family:"JetBrains Mono", monospace;
-    font-size: 12px;
-    background: transparent;
-    border: 1.5px solid var(--ink-soft);
-    color: var(--ink-soft);
-    border-radius: 20px;
-    padding: 6px 13px;
-    cursor: pointer;
-    opacity: 0.5;
-  }
-  .mode-chip.on{
-    opacity: 1;
-    border-color: var(--seal);
-    color: var(--seal-dark);
-    background: rgba(179,53,42,0.07);
-  }
-
-  /* Prompt shown instead of (or beside) audio, depending on the mode. */
-  .prompt-de{
-    font-family:"Source Serif 4", Georgia, serif;
-    font-size: 26px;
-    line-height: 1.3;
-    color: var(--ink);
-    margin: 6px 0 16px;
-  }
-  .prompt-hz{
-    font-family:"Noto Serif SC", serif;
-    font-size: 52px;
-    line-height: 1.2;
-    color: var(--ink);
-    margin: 6px 0 16px;
-    letter-spacing: 0.04em;
-  }
-  .prompt-py{
-    font-family:"JetBrains Mono", monospace;
-    font-size: 30px;
-    line-height: 1.3;
-    color: var(--seal-dark);
-    margin: 6px 0 16px;
-  }
-  .prompt-hint{
-    font-family:"JetBrains Mono", monospace;
-    font-size: 12px;
-    color: var(--ink-soft);
-    margin-bottom: 16px;
-  }
-
-  .write-grid{ margin-bottom: 10px; }
-  /* One character at a time, as large as the card allows — a thumb-drawn
-     hanzi needs room for strokes, so the cell takes the full width. */
-  .write-cell{
-    width: 100%;
-    max-width: 360px;
-    aspect-ratio: 1 / 1;
-    border: 1.5px solid var(--seal);
-    border-radius: 6px;
-    background: #fffdf8;
-    display:block;
-    margin: 0 auto;
-    cursor: crosshair;
-    /* Without this the browser scrolls the page instead of drawing. */
-    touch-action: none;
-  }
-  .write-cell.is-hidden{ display:none; }
-  /* Pager and tools share one row — two separate rows of controls was most of
-     the clutter under the writing cell. */
-  .write-bar{
-    display:flex;
-    align-items:center;
-    gap: 8px;
-    margin: 10px 0 0;
-  }
-  .write-pager{
-    display:inline-flex;
-    align-items:center;
-    gap: 6px;
-    margin-right: auto;
-  }
-  .write-pager.is-hidden{ display:none; }
-  .write-bar .write-pager.is-hidden ~ #undoBtn{ margin-left: auto; }
-  .write-pos{
-    font-family:"JetBrains Mono", monospace;
-    font-size: 12px;
-    color: var(--ink-soft);
-    min-width: 104px;
-    text-align:center;
-  }
-  .write-pos b{ color: var(--ink); }
-  .write-tools{
-    display:flex;
-    gap: 8px;
-    align-items:center;
-  }
-  .write-tool{
-    font-family:"JetBrains Mono", monospace;
-    font-size: 12px;
-    background: transparent;
-    border: 1.5px solid var(--ink-soft);
-    color: var(--ink-soft);
-    border-radius: 20px;
-    padding: 7px 13px;
-    cursor: pointer;
-  }
-  .write-tool:disabled{ opacity: 0.35; cursor: default; }
-
-  .grid-input-wrap{ margin-bottom: 18px; }
-  .grid-label{
-    font-family:"JetBrains Mono", monospace;
-    font-size: 11px;
-    color: var(--ink-soft);
-    margin-bottom: 6px;
-    letter-spacing: 0.03em;
-  }
-  /* Übersetzen: answer by zeichnen | tippen. A small two-part pill at the end
-     of the label line, same ink as "langsam" — no row of its own. */
-  .grid-label:has(.answer-switch){
-    display:flex; align-items:center; justify-content:space-between; gap: 8px;
-  }
-  .answer-switch{
-    display:inline-flex; flex-shrink:0;
-    border: 1.5px solid var(--ink-soft);
-    border-radius: 20px;
-    overflow:hidden;
-  }
+  .answer-switch{ display: inline-flex; padding: 3px; border-radius: 999px; background: var(--surface-2); }
   .answer-switch button{
-    font: inherit;
-    background: transparent;
-    color: var(--ink-soft);
-    border: none;
-    padding: 4px 10px;
-    cursor: pointer;
+    border: 0; background: transparent; border-radius: 999px;
+    min-height: 32px; padding: 0 14px; font-size: 13px; font-weight: 500; color: var(--ink-2);
   }
-  .answer-switch button.on{
-    background: var(--ink-soft);
-    color: var(--card);
-  }
-  textarea.grid-paper{
-    width: 100%;
-    min-height: 92px;
-    resize: vertical;
-    font-family: "Noto Serif SC", "JetBrains Mono", monospace;
-    font-size: 20px;
-    line-height: 34px;
-    color: var(--ink);
-    padding: 4px 10px;
-    border: 1.5px solid var(--seal);
-    border-radius: 6px;
-    background-color: #fffdf8;
-    background-image:
-      repeating-linear-gradient(var(--paper-line) 0 1px, transparent 1px 34px);
-    background-position: 0 6px;
-    outline: none;
-  }
-  textarea.grid-paper:focus{
-    box-shadow: 0 0 0 3px rgba(179,53,42,0.12);
-  }
-  textarea.grid-paper::placeholder{
-    font-family: "Source Serif 4", serif;
-    font-style: italic;
-    font-size: 15px;
-    color: #a39c8d;
-  }
+  .answer-switch button.on{ background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
 
-  .reveal-btn, .primary-btn{
-    width: 100%;
-    padding: 13px;
-    border-radius: 8px;
-    border: none;
-    background: var(--ink);
-    color: var(--paper);
-    font-family: "JetBrains Mono", monospace;
-    font-size: 13.5px;
-    letter-spacing: 0.03em;
-    cursor: pointer;
-    transition: opacity 0.15s ease;
+  /* Writing: the 米字格 survives — it is how characters are practised. */
+  .write-grid{ width: min(78vw, 300px); aspect-ratio: 1; }
+  .write-cell, .hw-cell{
+    width: 100%; aspect-ratio: 1; display: block;
+    background: var(--surface);
+    border: 1px solid var(--line); border-radius: 20px;
+    touch-action: none; box-shadow: var(--shadow);
   }
-  .reveal-btn:hover, .primary-btn:hover{ opacity: 0.85; }
-
-  .answer{
-    margin-top: 22px;
-    padding-top: 20px;
-    border-top: 1px dashed var(--paper-line);
-    animation: rise 0.35s ease;
-  }
-  @keyframes rise{ from{ opacity:0; transform: translateY(6px);} to{opacity:1; transform:none;} }
-  .hanzi{
-    font-family: "Noto Serif SC", serif;
-    font-weight: 600;
-    font-size: 34px;
-    margin: 0 0 6px;
-    line-height:1.3;
-  }
-  .pinyin{
-    font-family: "JetBrains Mono", monospace;
-    font-size: 16px;
-    color: var(--seal-dark);
-    margin: 0 0 10px;
-  }
-  .meaning{
-    font-size: 17px;
-    color: var(--ink-soft);
-    margin: 0 0 20px;
-  }
-
-  /* Beispielsatz — abgesetzt wie eine Randnotiz im Übungsheft: eigener
-     Papierton, roter Randstrich links, kein zweiter Kartenrahmen. */
-  .example{
-    margin: 0 0 20px;
-    padding: 10px 12px 11px;
-    background: rgba(179,53,42,0.045);
-    border-left: 3px solid var(--seal);
-    border-radius: 0 6px 6px 0;
-  }
-  .example-head{
-    display:flex;
-    align-items:center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-bottom: 6px;
-  }
-  .example-label{
-    font-family:"JetBrains Mono", monospace;
-    font-size: 10.5px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--seal-dark);
-  }
-  .example-play{
-    flex: none;
-    width: 28px; height: 28px;
-    display:grid; place-items:center;
-    border: 1.5px solid var(--seal);
-    border-radius: 50%;
-    background: transparent;
-    color: var(--seal);
-    cursor: pointer;
-    padding: 0;
-  }
-  .example-play:active{ transform: scale(0.92); }
-  .example-play svg{ width: 14px; height: 14px; }
-  .example-hz{
-    font-family:"Noto Serif SC", serif;
-    font-size: 20px;
-    line-height: 1.5;
-    margin: 0 0 3px;
-  }
-  .example-py{
-    font-family:"JetBrains Mono", monospace;
-    font-size: 13px;
-    color: var(--seal-dark);
-    margin: 0 0 3px;
-  }
-  .example-de{
-    font-size: 14.5px;
-    color: var(--ink-soft);
-    margin: 0;
-  }
-
-  .grade-row{ display:flex; gap: 8px; }
-  .grade-btn{
-    flex:1;
-    padding: 12px 6px;
-    border-radius: 8px;
-    border: 1.5px solid var(--ink-soft);
-    background: transparent;
-    color: var(--ink);
-    font-family:"JetBrains Mono", monospace;
-    font-size: 12.5px;
-    cursor: pointer;
-    transition: transform 0.1s ease;
-  }
-  .grade-btn:active{ transform: scale(0.95); }
-  .grade-btn.again{ border-color: var(--seal); color: var(--seal-dark); }
-  .grade-btn.good{ border-color: var(--ink); }
-  .grade-btn.easy{ border-color: var(--jade); color: var(--jade); }
-
-
-  /* Two chip rows in the details panel need a word each to tell them apart. */
-  .chip-label{
-    font-family:"JetBrains Mono", monospace;
-    font-size: 10.5px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--ink-soft);
-    margin: 4px 0 6px;
-  }
-  /* Actions in a chip row (new list, edit) — dashed, so they don't read as
-     another source to toggle. */
-  .mode-chip.add{ opacity: 1; border-style: dashed; }
-
-  /* Zeichen prompt: the source word with the character blanked out. */
-  .prompt-zi{ margin: 6px 0 14px; }
-  .pz-word{
-    font-family:"Noto Serif SC", serif;
-    font-size: 40px;
-    line-height: 1.2;
-    letter-spacing: 0.06em;
-  }
-  .pz-py{
-    font-family:"JetBrains Mono", monospace;
-    font-size: 14px;
-    color: var(--seal-dark);
-    margin-top: 2px;
-  }
-  .pz-de{ font-size: 18px; margin-top: 2px; }
-  .pz-gloss{
-    font-family:"JetBrains Mono", monospace;
-    font-size: 11.5px;
-    color: var(--ink-soft);
-    margin-top: 4px;
-  }
-
-  /* Hanzi Writer cell: the same 米字格 as .write-cell, guides drawn as a
-     background so the writer's own SVG sits on top of them. */
   .hw-cell{
-    width: 100%;
-    max-width: 300px;
-    aspect-ratio: 1 / 1;
-    margin: 0 auto;
-    border: 1.5px solid var(--seal);
-    border-radius: 6px;
-    background-color: #fffdf8;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M50 0V100M0 50H100M0 0L100 100M100 0L0 100' stroke='%23b9c3cf' stroke-width='1.6' stroke-dasharray='6 6' vector-effect='non-scaling-stroke' fill='none'/%3E%3C/svg%3E");
-    touch-action: none;
-    cursor: crosshair;
+    width: min(78vw, 300px);
+    background:
+      linear-gradient(var(--guide), var(--guide)) center / 100% 1px no-repeat,
+      linear-gradient(90deg, var(--guide), var(--guide)) center / 1px 100% no-repeat,
+      var(--surface);
   }
-  .hw-cell svg{ display:block; }
-  .hw-status{
-    font-family:"JetBrains Mono", monospace;
-    font-size: 12px;
-    color: var(--ink-soft);
-    margin-right: auto;
+  .hw-cell svg{ display: block; }
+  .write-bar{ display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; min-height: 40px; }
+  .write-pager{ display: inline-flex; align-items: center; gap: 4px; }
+  .write-pos{ font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; min-width: 40px; text-align: center; }
+  .write-tool{
+    min-width: 40px; min-height: 40px; padding: 0 12px;
+    display: inline-grid; place-items: center;
+    border: 0; border-radius: 999px; background: transparent;
+    color: var(--ink-2); font-size: 14px;
+    transition: background .2s var(--ease), color .2s var(--ease);
   }
+  .write-tool svg{ width: 18px; height: 18px; }
+  .write-tool:hover:not(:disabled){ background: var(--surface-2); color: var(--ink); }
+  .write-tool:disabled{ opacity: .35; }
+  .hw-status{ font-size: 14px; color: var(--ink-2); min-width: 0; }
+  .hw-status.ok{ color: var(--ok); font-weight: 500; }
 
-  /* Tappable characters in a revealed answer. Faint on purpose: untouched,
-     the answer should look as it always did. */
-  .zi{
-    cursor: pointer;
-    border-bottom: 1.5px dotted rgba(179,53,42,0.4);
-  }
-  .zi.on{ color: var(--seal); border-bottom-color: var(--seal); }
-  #ziPanel .zi-note{ margin: 4px 0 14px; }
+  /* ---- Answer --------------------------------------------------------- */
+  .answer{ text-align: center; margin-top: 28px; animation: enter .3s var(--ease); }
+  .answer .hanzi{ font: 400 clamp(44px, 13vw, 64px)/1.2 var(--hanzi); margin: 0; letter-spacing: .04em; }
+  .answer .pinyin{ font-size: 21px; margin: 8px 0 0; }
+  .answer .meaning{ font-size: 17px; color: var(--ink-2); margin: 4px 0 0; }
+  .zi{ cursor: pointer; border-radius: 8px; padding: 0 2px; transition: background .2s var(--ease); }
+  .zi:hover, .zi.on{ background: var(--surface-2); }
+  .zi.on{ color: var(--accent); }
+  .zi-answer .pinyin{ margin-top: 0; }
 
-  /* Character breakdown — a margin note like .example, optionally with a
-     small looping stroke animation beside it. */
-  .zi-note{ display:flex; gap: 12px; align-items:flex-start; }
+  .example, .zi-note{
+    margin: 24px auto 0; max-width: 440px; text-align: left;
+    padding: 16px 18px; border-radius: var(--radius);
+    background: var(--surface); border: 1px solid var(--line);
+  }
+  .zi-note{ display: flex; gap: 16px; align-items: flex-start; animation: enter .25s var(--ease); }
+  #ziPanel .zi-note{ margin-top: 16px; }
   .zi-note-body{ flex: 1; min-width: 0; }
-  .zi-de{ font-family:"JetBrains Mono", monospace; font-size: 12px; color: var(--seal-dark); margin: 2px 0 4px; }
-  /* Automatic entries say so, small, with the way to a checked one. */
-  .zi-auto{ font-family:"JetBrains Mono", monospace; font-size: 10.5px; color: var(--ink-soft); margin-top: 6px; }
-  .zi-req{
-    font: inherit; color: var(--seal-dark); background: transparent;
-    border: 1px dashed var(--seal); border-radius: 10px; padding: 1px 8px; margin-left: 4px; cursor: pointer;
+  .zi-anim{ flex: none; width: 76px; height: 76px; border-radius: 12px; background: var(--surface-2); }
+  .example-head{ display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+  .example-label{ font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+  .example-play{
+    width: 36px; height: 36px; margin: -6px -8px -6px 0; border-radius: 50%;
+    display: grid; place-items: center; border: 0; background: transparent; color: var(--ink-2);
   }
-  .zi-en{ font-style: italic; }
-  .zi-ctx{
-    margin: 0 0 6px; font-family:"JetBrains Mono", monospace; font-size: 11.5px;
-    color: var(--ink-soft);
-  }
+  .example-play:hover{ background: var(--surface-2); color: var(--ink); }
+  .example-play svg{ width: 18px; height: 18px; }
+  .example p{ margin: 0; }
+  .example-hz{ font: 400 22px/1.5 var(--hanzi); }
+  .example-py{ font-size: 15px; color: var(--ink-2); }
+  .example-de{ font-size: 15px; color: var(--ink-2); margin: 4px 0 0; }
+  .zi-note p{ margin: 4px 0 0; }
+  .zi-de{ font-size: 15px; font-weight: 500; }
+  .zi-parts{ display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 15px; }
+  .zi-part{ display: inline-flex; align-items: center; gap: 4px; }
+  .zi-part i{ color: var(--ink-3); font-style: normal; font-size: 13px; }
+  .zi-plus{ color: var(--ink-3); }
   .zi-sub{
-    color: inherit; background: none; border: none; padding: 0;
-    cursor: pointer; border-bottom: 1px dotted var(--seal);
+    min-width: 36px; min-height: 36px; padding: 0 6px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+    font: 400 20px/1 var(--hanzi);
   }
-  .zi-req:disabled{ color: var(--jade); border-color: var(--jade); cursor: default; }
-  .zi-anim{
-    flex: none;
-    width: 76px; height: 76px;
-    border: 1px solid rgba(179,53,42,0.35);
-    border-radius: 4px;
-    background: #fffdf8;
+  .zi-sub:hover{ border-color: var(--accent); color: var(--accent); }
+  .zi-ctx{ font-size: 13px; color: var(--ink-3); }
+  .zi-en{ font-style: italic; }
+  .zi-auto{ font-size: 12px; color: var(--ink-3); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+  .zi-req{
+    border: 0; background: none; padding: 6px 0; font-size: 13px; font-weight: 500; color: var(--accent);
   }
-  .zi-parts{
-    margin: 0 0 4px;
-    font-size: 15px;
-    line-height: 1.6;
-  }
-  .zi-part b, .zi-part .zi-sub{
-    font-family:"Noto Serif SC", serif;
-    font-weight: 600;
-    font-size: 18px;
-  }
-  .zi-part i{
-    font-family:"JetBrains Mono", monospace;
-    font-style: normal;
-    font-size: 11.5px;
-    color: var(--seal-dark);
-  }
-  .zi-plus{ margin: 0 7px; color: var(--seal); }
-  .zi-answer .pinyin{ margin-bottom: 12px; }
+  .zi-req:disabled{ color: var(--ok); }
+  .zi-back{ color: var(--ink-2); }
 
-  /* List editor */
-  .ed-top{ display:flex; gap: 8px; margin: 4px 0 14px; }
-  .ed-select, .ed-name, .ed-in{
-    font-family:"Source Serif 4", Georgia, serif;
-    font-size: 16px; /* below 16px iOS zooms the page on focus */
-    color: var(--ink);
-    background: #fffdf8;
-    border: 1.5px solid var(--ink-soft);
-    border-radius: 6px;
-    padding: 7px 9px;
-    min-width: 0;
+  /* ---- Actions: bottom, in thumb reach -------------------------------- */
+  .actions{
+    position: sticky; bottom: 0; z-index: 4;
+    display: flex; gap: 10px;
+    padding: 12px 0 calc(16px + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--bg) 70%, transparent);
   }
-  .ed-name{ flex: 1; }
-  .ed-select{ max-width: 45%; }
-  .ed-words{ list-style: none; margin: 0 0 16px; padding: 0; }
-  .ed-word{
-    display:flex;
-    align-items: baseline;
-    gap: 8px;
-    padding: 6px 0;
-    border-bottom: 1px dashed var(--paper-line);
+  .actions:empty{ display: none; }
+  .btn{
+    flex: 1; min-height: 54px; padding: 0 18px;
+    border-radius: 14px; border: 1px solid var(--line);
+    background: var(--surface); color: var(--ink);
+    font-size: 16px; font-weight: 500;
+    transition: transform .12s var(--ease), background .2s var(--ease), border-color .2s var(--ease);
   }
-  .ed-hz{ font-family:"Noto Serif SC", serif; font-size: 18px; flex: none; }
-  .ed-py{ font-family:"JetBrains Mono", monospace; font-size: 12.5px; color: var(--seal-dark); flex: none; }
-  .ed-de{ font-size: 14.5px; color: var(--ink-soft); flex: 1; min-width: 0; }
-  .ed-note{ font-family:"JetBrains Mono", monospace; font-size: 10.5px; font-style: normal; color: var(--jade); }
-  .ed-prev{ align-items: center; flex-wrap: wrap; }
-  /* A completed field: still a suggestion until touched. */
-  .ed-in.ed-sugg{ border-style: dashed; border-color: var(--jade); color: var(--ink-soft); font-style: italic; }
-  /* Known words matching the line being typed: tap to add. */
-  .ed-hints{ margin: 2px 0 6px; }
+  .btn:active{ transform: scale(.98); }
+  .btn:hover{ border-color: var(--ink-3); }
+  .btn.primary{ background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .btn.ghost{ flex: 0 0 auto; background: transparent; }
+  .grade-btn{ display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; line-height: 1.2; }
+  .grade-btn small{ font-size: 12px; font-weight: 400; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .grade-btn.again{ color: var(--accent); }
+  .grade-btn.easy{ color: var(--ok); }
+  kbd{ display: none; }
+  @media (hover: hover) and (pointer: fine){
+    kbd{
+      display: inline-block; margin-left: 8px; padding: 0 5px;
+      border: 1px solid currentColor; border-radius: 4px; opacity: .45;
+      font: 500 11px/16px var(--sans);
+    }
+  }
+  .grade-btn kbd{ display: none; }
+
+  /* ---- Empty / done --------------------------------------------------- */
+  .empty-state{ flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 8px; padding: 40px 0; }
+  .hanzi-big{ font: 400 96px/1 var(--hanzi); color: var(--ink); margin-bottom: 12px; }
+  .hanzi-big.empty{ color: var(--ink-3); }
+  .empty-state h2{ margin: 0; font-size: 20px; font-weight: 600; }
+  .empty-state p{ margin: 0; color: var(--ink-2); max-width: 320px; }
+  .empty-state .btn{ flex: none; margin-top: 20px; min-width: 220px; }
+
+  /* ---- Sheet (deck settings) ------------------------------------------ */
+  .sheet-backdrop{
+    position: fixed; inset: 0; z-index: 20;
+    background: rgba(15,14,12,.32);
+    opacity: 0; pointer-events: none; transition: opacity .25s var(--ease);
+  }
+  .sheet-backdrop.show{ opacity: 1; pointer-events: auto; }
+  .details{
+    position: fixed; z-index: 21; left: 0; right: 0; bottom: 0;
+    max-width: 560px; margin: 0 auto; max-height: 88dvh; overflow-y: auto;
+    background: var(--bg); border-radius: 24px 24px 0 0;
+    padding: 8px 20px calc(24px + env(safe-area-inset-bottom));
+    box-shadow: 0 -10px 40px rgba(0,0,0,.15);
+    transform: translateY(0); transition: transform .3s var(--ease), visibility .3s;
+    overscroll-behavior: contain;
+  }
+  .details.is-hidden{ display: block !important; transform: translateY(105%); visibility: hidden; }
+  @media (min-width: 640px){
+    .details{ top: 50%; bottom: auto; border-radius: 24px; transform: translateY(-50%); width: calc(100% - 40px); padding-top: 16px; }
+    .details.is-hidden{ transform: translateY(-46%); opacity: 0; }
+    .sheet-grip{ display: none; }
+  }
+  .sheet-grip{ width: 36px; height: 4px; border-radius: 2px; background: var(--line); margin: 4px auto 8px; }
+  .sheet-head{ display: flex; align-items: center; justify-content: space-between; }
+  .sheet-head h2{ margin: 0; font-size: 20px; font-weight: 600; }
+  .icon-btn{ width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--surface-2); display: grid; place-items: center; }
+  .icon-btn svg{ width: 18px; height: 18px; }
+  .sec{ margin: 24px 0 10px; font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+
+  .modes{ display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .mode-tile{
+    display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
+    min-height: 64px; padding: 12px 14px; text-align: left;
+    border: 1px solid var(--line); border-radius: 14px; background: var(--surface);
+    transition: border-color .2s var(--ease), box-shadow .2s var(--ease);
+  }
+  .mode-tile:hover{ border-color: var(--ink-3); }
+  .mode-tile b{ font-weight: 600; font-size: 15px; }
+  .mode-tile span{ font-size: 13px; color: var(--ink-2); }
+  .mode-tile.on{ border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .mode-tile:last-child:nth-child(odd){ grid-column: span 2; }
+
+  .mode-chips, .sources{ display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip{
+    display: inline-flex; align-items: center; gap: 6px;
+    min-height: 40px; padding: 0 14px;
+    border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
+    font-size: 14px; font-weight: 500; color: var(--ink-2);
+    transition: all .2s var(--ease);
+  }
+  .chip svg{ width: 14px; height: 14px; }
+  .chip:hover{ border-color: var(--ink-3); }
+  .chip.on{ background: var(--ink); border-color: var(--ink); color: var(--bg); }
+  .chip.add{ border-style: dashed; background: transparent; }
+  .chip-group{ display: inline-flex; }
+  .chip-group .chip:first-child{ border-radius: 999px 0 0 999px; padding-right: 10px; }
+  .chip-group .chip.edit{ border-radius: 0 999px 999px 0; border-left: 0; padding: 0 12px 0 10px; color: inherit; }
+  .chip-group .chip.on + .chip.edit{ background: var(--ink); border-color: var(--ink); color: var(--bg); box-shadow: inset 1px 0 0 color-mix(in srgb, var(--bg) 25%, transparent); }
+
+  .boxes{ display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; align-items: end; height: 120px; }
+  .box-col{ display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
+  .box-col .bar{ width: 100%; border-radius: 6px 6px 2px 2px; background: var(--surface-2); min-height: 3px; transition: height .4s var(--ease); }
+  .box-col .n{ font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .box-col .l{ font-size: 11px; color: var(--ink-3); }
+  .box-col.b1 .bar{ background: color-mix(in srgb, var(--ink) 22%, var(--surface-2)); }
+  .box-col.b2 .bar{ background: color-mix(in srgb, var(--ink) 34%, var(--surface-2)); }
+  .box-col.b3 .bar{ background: color-mix(in srgb, var(--ink) 46%, var(--surface-2)); }
+  .box-col.b4 .bar{ background: color-mix(in srgb, var(--ink) 58%, var(--surface-2)); }
+  .box-col.b5 .bar{ background: var(--ok); }
+  .detail-stats{ display: flex; gap: 20px; margin-top: 16px; font-size: 14px; color: var(--ink-2); }
+  .detail-stats b{ color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sheet-foot{ margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .whoami{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  /* ---- List editor ---------------------------------------------------- */
+  .ed-head{ display: flex; align-items: center; gap: 8px; }
+  .ed-name{
+    width: 100%; min-width: 0; border: 0; background: transparent; color: var(--ink);
+    font: 600 26px/1.2 var(--sans); letter-spacing: -.01em; padding: 6px 0;
+    border-bottom: 1.5px solid transparent;
+  }
+  .ed-name:hover{ border-bottom-color: var(--line); }
+  .ed-name:focus{ outline: none; border-bottom-color: var(--ink); }
+  .ed-select{
+    min-height: 36px; max-width: 46%; padding: 0 30px 0 12px; border-radius: 999px;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); font: 500 13px var(--sans);
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238c877c' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 10px center; background-size: 14px;
+  }
+  .ed-count{ font-size: 14px; color: var(--ink-3); margin: 2px 0 20px; }
+  .ed-add{
+    border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+    transition: border-color .2s var(--ease);
+  }
+  .ed-add:focus-within{ border-color: var(--ink); }
+  .ed-paste{
+    display: block; width: 100%; border: 0; background: transparent; color: var(--ink);
+    font: 400 17px/1.5 var(--sans); padding: 14px 16px 6px; resize: vertical; min-height: 56px;
+  }
+  .ed-paste:focus{ outline: none; }
+  .ed-paste::placeholder{ color: var(--ink-3); }
+  .ed-add-bar{ display: flex; justify-content: flex-end; padding: 0 8px 8px; }
+  .ed-add-btn{
+    min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0;
+    background: var(--ink); color: var(--bg); font-size: 14px; font-weight: 500;
+  }
+  .ed-words{ list-style: none; margin: 0; padding: 0; }
+  .ed-hints{ margin-top: 8px; }
   .ed-hints:empty{ display: none; }
-  .ed-hint{
-    width: 100%; text-align: left; font: inherit; color: inherit;
-    background: transparent; border: none; border-bottom: 1px dashed var(--paper-line);
-    cursor: pointer;
+  .ed-word{
+    display: grid; grid-template-columns: minmax(64px, auto) 1fr 40px; gap: 0 12px; align-items: center;
+    padding: 10px 0; border-bottom: 1px solid var(--line);
   }
-  .ed-hint:hover:not(:disabled){ background: #fffdf8; }
-  .ed-composed .ed-hz{ color: var(--ink-soft); }
-  /* From the external dictionary: says so, in ink rather than jade. */
-  .ed-dict .ed-note{ color: var(--ink-soft); }
-  .ed-credit{ font-family:"JetBrains Mono", monospace; font-size: 10px; color: var(--ink-soft); margin-top: 14px; }
-  .ed-credit a{ color: inherit; }
-  .ed-hint:disabled{ opacity: 0.55; cursor: default; }
-  /* The list's own rows: inputs that read as text until touched. */
-  #edWords .ed-in{ border-color: transparent; background: transparent; }
-  #edWords .ed-in:hover{ border-color: var(--paper-line); }
-  #edWords .ed-in:focus{ border-color: var(--ink-soft); background: #fffdf8; outline: none; }
-  #edWords .ed-in.ed-sugg{ border-color: var(--jade); border-style: dashed; }
-  #edWords .ed-prev{ row-gap: 0; padding: 3px 0; }
-  #edWords .ed-in{ padding: 3px 6px; }
-  #edWords .ed-x{ margin-left: auto; }
-  .ed-src{ flex-basis: 100%; order: 4; font-family:"JetBrains Mono", monospace; font-size: 10.5px; color: var(--jade); }
-  .ed-in{ font-size: 16px; padding: 5px 7px; }
-  .ed-in.ed-hz{ width: 5.5em; font-family:"Noto Serif SC", serif; }
-  .ed-in.ed-py{ width: 7em; font-family:"JetBrains Mono", monospace; font-size: 14px; }
-  .ed-in.ed-de{ flex: 1; }
+  .ed-word:last-child{ border-bottom: 0; }
+  .ed-word .ed-hz{ grid-row: span 2; font: 400 24px/1.2 var(--hanzi); }
+  .ed-word .ed-py{ font-size: 15px; }
+  .ed-word .ed-de{ font-size: 14px; color: var(--ink-2); grid-column: 2; }
+  .ed-word .ed-x{ grid-row: 1 / span 2; grid-column: 3; }
+  .ed-src{ grid-column: 2 / span 2; font-size: 12px; color: var(--ink-3); margin-top: 2px; }
+  .ed-in{
+    min-width: 0; width: 100%; border: 0; border-radius: 8px; background: transparent; color: inherit;
+    padding: 3px 6px; margin-left: -6px; font-family: inherit;
+    transition: background .2s var(--ease);
+  }
+  .ed-in.ed-hz{ font-family: var(--hanzi); width: auto; max-width: 9em; field-sizing: content; min-width: 2.2em; }
+  .ed-in:hover{ background: var(--surface-2); }
+  .ed-in:focus{ outline: none; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--ink); }
+  .ed-in.ed-sugg{ box-shadow: inset 0 0 0 1px var(--ok); background: var(--ok-soft); }
   .ed-x{
-    flex: none;
-    background: transparent;
-    border: none;
-    color: var(--seal);
-    font-size: 20px;
-    line-height: 1;
-    cursor: pointer;
-    padding: 0 4px;
+    width: 40px; height: 40px; border-radius: 50%; border: 0; background: transparent;
+    color: var(--ink-3); font-size: 20px; display: grid; place-items: center;
   }
-  .ed-empty{ color: var(--ink-soft); font-style: italic; padding: 6px 0; }
-  .ed-paste{ min-height: 80px; }
-  .ed-foot{ display:flex; gap: 10px; align-items:center; margin-top: 22px; }
-  .ed-foot .primary-btn{ flex: 1; }
-  .write-tool.ed-danger{ border-color: var(--seal); color: var(--seal-dark); }
-  @media (max-width: 640px){
-    .ed-prev{ flex-wrap: wrap; }
-    .ed-in.ed-de{ flex-basis: 100%; order: 3; }
-    .pz-word{ font-size: 34px; }
-    .hw-cell{ max-width: 230px; }
+  .ed-x:hover{ background: var(--surface-2); color: var(--accent); }
+  .ed-hint{
+    display: grid; grid-template-columns: auto 1fr; gap: 0 12px; align-items: baseline; width: 100%; text-align: left;
+    padding: 10px 12px; border: 0; border-radius: 12px; background: transparent;
   }
-
-  .voice-warning{
-    font-family:"JetBrains Mono", monospace;
-    font-size: 12px;
-    background: #fff4e9;
-    border: 1px solid #d8a35c;
-    color: #7a4a13;
-    padding: 10px 12px;
-    border-radius: 8px;
-    margin-bottom: 16px;
-    line-height:1.5;
-    display:none;
+  .ed-hint:hover:not(:disabled){ background: var(--surface); }
+  .ed-hint:disabled{ opacity: .45; }
+  .ed-hint .ed-hz{ font: 400 20px/1.3 var(--hanzi); grid-row: span 2; }
+  .ed-hint .ed-py{ font-size: 14px; }
+  .ed-hint .ed-de{ font-size: 13px; color: var(--ink-2); }
+  .ed-hint .ed-note{ grid-column: 2; font-size: 12px; color: var(--ink-3); }
+  .ed-hints > li{ border: 0; padding: 0; display: block; }
+  .ed-empty{ padding: 32px 0; text-align: center; color: var(--ink-3); display: block !important; }
+  .ed-list-head{ display: flex; justify-content: space-between; align-items: baseline; margin: 28px 0 4px; }
+  .ed-foot{ display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 32px; flex-wrap: wrap; }
+  .ed-danger{ color: var(--accent); }
+  .ed-credit{ font-size: 12px; color: var(--ink-3); }
+  .ed-credit a{ color: inherit; }
+  .back-btn{
+    display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 12px 0 6px; margin-left: -6px;
+    border: 0; background: transparent; border-radius: 999px; font-size: 15px; font-weight: 500;
   }
-  .voice-warning.show{ display:block; }
-
-  .empty-state{
-    text-align:center;
-    padding: 40px 10px;
-  }
-  .empty-state .hanzi-big{
-    font-family:"Noto Serif SC", serif;
-    font-size: 46px;
-    color: var(--jade);
-    margin-bottom: 10px;
-  }
-  .empty-state p{ color: var(--ink-soft); margin: 6px 0 22px; }
-  .empty-state p b{ color: var(--ink); font-weight: 600; }
-  /* 空 "empty": ink, not jade — jade means done, and nothing was done. */
-  .empty-state .hanzi-big.empty{ color: var(--ink-soft); }
-  .empty-state .empty-hint{
-    font-family:"JetBrains Mono", monospace;
-    font-size: 12px;
-    margin: 0;
-  }
-
-  footer{
-    margin-top: 22px;
-    font-family:"JetBrains Mono", monospace;
-    font-size: 11px;
-    color: var(--ink-soft);
-    text-align:center;
-  }
+  .back-btn:hover{ background: var(--surface-2); }
+  .back-btn svg{ width: 20px; height: 20px; }
 
   @media (prefers-reduced-motion: reduce){
-    .answer{ animation: none; }
-    .play-btn, .grade-btn{ transition:none; }
-  }
-
-  @media (max-width: 420px){
-    .card{ padding: 22px 16px 18px; }
-  }
-
-  /* Phone layout: one-handed reach.
-     On a phone the top of the card is where the thumb can't go, so the play
-     controls move below the writing area, next to the reveal button — the
-     cards get replayed constantly, so that button matters more than reading
-     order. Ordering is done in CSS rather than in render(), so the desktop
-     layout (listen, then write, top to bottom) is untouched.
-     .tag is absolutely positioned and unaffected. */
-  @media (max-width: 640px){
-    /* Declutter: the card should start above the fold, so everything that
-       isn't the current question gets shrunk or dropped. */
-    h1{ font-size: 24px; }
-    h1 .latin{ display:none; }
-    .page-footer{ display:none; }
-    body{ padding: 14px 14px 24px; }
-
-    .card{ display:flex; flex-direction:column; }
-    .grid-input-wrap{ order:1; margin-bottom: 14px; }
-    .controls-row{ order:2; margin: 0 0 16px; }
-    .reveal-btn{ order:3; }
-    #answerBox{ order:4; }
-    /* Play sits far right, inside the right thumb's arc. Reordered rather
-       than row-reversed, so text still reads left-to-right. */
-    .controls-row .rate-toggle{ order:1; margin-right:auto; }
-    .controls-row .learn-btn{ order:1; margin-right:auto; }
-    .controls-row:has(.learn-btn) .rate-toggle{ margin-right:0; }
-    .controls-row .play-btn{ order:2; }
-    /* Bigger tap target now that it's the primary thumb control. */
-    .play-btn{ width: 68px; height: 68px; }
-    .play-btn svg{ width: 27px; height: 27px; }
+    *, *::before, *::after{ animation: none !important; transition: none !important; }
   }
 </style>
 </head>
 <body>
-<div class="bg-wash"></div>
-<div class="grid-wash"></div>
-
-<div class="wrap">
-  <header class="topbar">
-    <h1>听写 <span class="latin">— Hörverstehen &amp; Vokabeltraining</span></h1>
-    <div class="stats" id="stats"></div>
-    <button class="details-toggle" id="detailsBtn" aria-expanded="false" aria-label="Details anzeigen">▾</button>
+<div class="app">
+  <header class="bar">
+    <button class="brand" id="brandBtn" aria-label="Zur Übung">听写</button>
+    <button class="deck-btn" id="detailsBtn" aria-expanded="false" aria-haspopup="dialog" aria-controls="details">
+      <span id="deckMode">Hören</span>
+      <span class="stats" id="stats"></span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg>
+    </button>
   </header>
-  <!-- Set-once controls and status, collapsed so the card starts above the
-       fold on a phone. -->
-  <div class="details is-hidden" id="details">
-    <div class="chip-label">Wörter</div>
-    <div class="mode-chips" id="sourceChips"></div>
-    <div class="chip-label">Übungen</div>
-    <div class="mode-chips" id="modeChips"></div>
-    <div class="boxes" id="boxes"></div>
-    <div class="detail-stats" id="detailStats"></div>
-  </div>
+  <div class="progress" aria-hidden="true"><i id="sessionBar"></i></div>
 
-  <!-- Hidden by default; updateVoiceBanner() fills in the actual reason. -->
-  <div class="voice-warning" id="voiceWarning">
-    Sprachausgabe eingeschränkt.
-  </div>
+  <div class="voice-warning" id="voiceWarning" role="status"></div>
 
-  <div class="card" id="card"></div>
-
-  <footer class="page-footer">Fortschritt wird auf deinem Server gespeichert und über alle Geräte synchronisiert · Wörter aus HSK1–3 und eigenen Listen (ungefähre Einstufung) · Strichfolgen: Make Me a Hanzi / Hanzi Writer</footer>
+  <main class="card" id="card" aria-live="polite"></main>
+  <div class="actions" id="actions"></div>
 </div>
+
+<div class="sheet-backdrop" id="sheetBackdrop"></div>
+<section class="details is-hidden" id="details" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="sheet-grip" aria-hidden="true"></div>
+  <div class="sheet-head">
+    <h2 id="sheetTitle">Üben</h2>
+    <button class="icon-btn" id="sheetClose" aria-label="Schließen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+  </div>
+  <h3 class="sec">Übung</h3>
+  <div class="modes" id="modeChips" role="radiogroup" aria-label="Übung"></div>
+  <h3 class="sec">Wörter</h3>
+  <div class="sources" id="sourceChips"></div>
+  <h3 class="sec">Fortschritt</h3>
+  <div class="boxes" id="boxes"></div>
+  <div class="detail-stats" id="detailStats"></div>
+  <div class="sheet-foot">
+    <span>Strichfolgen: Make Me a Hanzi · Hanzi Writer</span>
+    <span class="whoami" id="whoami"></span>
+  </div>
+</section>
 
 <script>
 const ITEMS = [
@@ -1755,11 +1456,11 @@ async function saveProgress(){
 // (see charItems), and they are written stroke by stroke with the order
 // checked, instead of drawn freehand.
 const MODES = [
-  { id: 'listen',  chip: 'Hören',     tag: 'Hören',     ask: 'Was hast du gehört?' },
-  { id: 'de2hz',   chip: 'Übersetzen', tag: 'Übersetzen', ask: 'Wie schreibt man das?' },
-  { id: 'hz2de',   chip: 'Lesen',     tag: 'Lesen',     ask: 'Was bedeutet das?' },
-  { id: 'py2de',   chip: 'Lautschrift', tag: 'Lautschrift', ask: 'Was bedeutet das?' },
-  { id: 'zeichen', chip: 'Zeichen',   tag: 'Zeichen',   ask: 'Schreib das fehlende Zeichen.' },
+  { id: 'listen',  chip: 'Hören',       tag: 'Hören',       hint: 'Audio → Pinyin',   ask: 'Was hörst du?' },
+  { id: 'de2hz',   chip: 'Übersetzen',  tag: 'Übersetzen',  hint: 'Deutsch → 汉字',    ask: 'Auf Chinesisch?' },
+  { id: 'hz2de',   chip: 'Lesen',       tag: 'Lesen',       hint: '汉字 → Deutsch',    ask: 'Was bedeutet das?' },
+  { id: 'py2de',   chip: 'Lautschrift', tag: 'Lautschrift', hint: 'Pinyin → Deutsch',  ask: 'Was bedeutet das?' },
+  { id: 'zeichen', chip: 'Zeichen',     tag: 'Zeichen',     hint: 'Strichfolge schreiben', ask: 'Schreib das fehlende Zeichen.' },
 ];
 const MODE_IDS = MODES.map(m => m.id);
 const MODES_KEY = 'tingxie-modes';
@@ -2093,10 +1794,7 @@ function learnNext(){
   render();
 }
 
-const LEARN_NEXT_HTML = `
-  <div class="grade-row">
-    <button class="grade-btn good" id="learnNextBtn">Weiter – gleich nochmal abfragen</button>
-  </div>`;
+const LEARN_NEXT_HTML = `<button class="btn primary" id="learnNextBtn">Weiter<kbd>␣</kbd></button>`;
 
 function grade(result){
   const card = currentCard();
@@ -2172,7 +1870,7 @@ function speakServer(text, spd){
     speakLocalOrOnline(text, spd);
   };
   onlineAudio.onerror = fallback;
-  onlineAudio.play().catch(fallback);
+  onlineAudio.play().catch((e) => { if(!e || e.name !== 'NotAllowedError') fallback(); });
 }
 
 function speakOnline(text, r){
@@ -2222,7 +1920,7 @@ function renderStats(){
   let dueCount = 0;
   let total = 0;
   const boxCounts = [0,0,0,0,0,0]; // 0 = not yet seen
-  // Counts follow the enabled modes and sources, so turning one off shrinks
+  // Counts follow the chosen mode and sources, so turning one off shrinks
   // the deck rather than leaving phantom cards in the totals.
   for(const c of deckCards()){
     total++;
@@ -2231,27 +1929,25 @@ function renderStats(){
     boxCounts[e.box]++;
     if((e.next || 0) <= now) dueCount++;
   }
-  // Only the due count earns a place in the top bar; the rest is status.
-  document.getElementById('stats').innerHTML = `<span>Fällig: <b>${dueCount}</b></span>`;
+  // The header pill: current mode and what is due in it.
+  document.getElementById('deckMode').textContent = modeInfo(enabledModes[0]).chip;
+  document.getElementById('stats').innerHTML =
+    `<span class="due${dueCount ? '' : ' zero'}" aria-label="${dueCount} fällig">${dueCount}</span>`;
   const detail = document.getElementById('detailStats');
   if(detail){
-    detail.innerHTML = `Karten gesamt: <b>${total}</b> · Gemeistert: <b>${boxCounts[5]}</b> · Neu: <b>${boxCounts[0]}</b>`;
+    detail.innerHTML = `<span><b>${total}</b> Karten</span><span><b>${dueCount}</b> fällig</span><span><b>${boxCounts[5]}</b> gemeistert</span>`;
   }
+  // Leitner boxes as a small bar chart: new, then box 1–5.
   const boxesEl = document.getElementById('boxes');
-  boxesEl.innerHTML = '';
-  for(let b = 1; b <= 5; b++){
-    const div = document.createElement('div');
-    div.className = 'box-stamp' + (boxCounts[b] > 0 ? ' filled' : '') + (b === 5 ? ' mastered' : '');
-    div.innerHTML = `<span class="n">${boxCounts[b]}</span><span>Box ${b}</span>`;
-    boxesEl.appendChild(div);
-  }
-  if(whoami){
-    const w = document.createElement('span');
-    w.className = 'whoami';
-    w.textContent = whoami; // textContent: it's an external string
-    w.title = 'Angemeldet als ' + whoami;
-    boxesEl.appendChild(w);
-  }
+  const max = Math.max(1, ...boxCounts);
+  boxesEl.innerHTML = boxCounts.map((n, b) => `
+    <div class="box-col b${b}" title="${b ? 'Stufe ' + b : 'Neu'}: ${n}">
+      <span class="n">${n}</span>
+      <span class="bar" style="height:${Math.round(n / max * 64)}px"></span>
+      <span class="l">${b ? b : 'Neu'}</span>
+    </div>`).join('');
+  const w = document.getElementById('whoami');
+  if(w){ w.textContent = whoami; w.title = whoami ? 'Angemeldet als ' + whoami : ''; }
 }
 
 // Who Cloudflare Access logged in — the same identity the server keys progress
@@ -2269,12 +1965,14 @@ async function loadWhoami(){
 
 function chipButton(label, on, onclick, extraClass){
   const b = document.createElement('button');
-  b.className = 'mode-chip' + (on ? ' on' : '') + (extraClass ? ' ' + extraClass : '');
+  b.className = 'chip' + (on ? ' on' : '') + (extraClass ? ' ' + extraClass : '');
   b.textContent = label; // textContent, not innerHTML: list names are user input
   if(on !== null) b.setAttribute('aria-pressed', on ? 'true' : 'false');
   b.onclick = onclick;
   return b;
 }
+const ICON_PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>';
+const ICON_PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 
 function afterDeckChange(){
   buildQueue();
@@ -2289,13 +1987,19 @@ function renderModeChips(){
   // Radio, not toggles: one mode at a time keeps a session one kind of task.
   for(const m of MODES){
     const on = enabledModes.includes(m.id);
-    el.appendChild(chipButton(m.chip, on, () => {
+    const b = document.createElement('button');
+    b.className = 'mode-tile' + (on ? ' on' : '');
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+    b.innerHTML = `<b>${esc(m.chip)}</b><span>${esc(m.hint)}</span>`;
+    b.onclick = () => {
       if(on) return;
       enabledModes = [m.id];
       vocab.mode = m.id;
       saveVocab();
       afterDeckChange();
-    }));
+    };
+    el.appendChild(b);
   }
 }
 
@@ -2313,38 +2017,42 @@ function switchTranslate(form){
   render();
 }
 
-// Sources: the bank's levels, sentence cards, then one chip per own list.
-// "＋ Liste" starts a new list and opens it; "bearbeiten" opens the selected
-// one (the newest of them if several), or the newest list if none is.
+// Sources: the bank's levels, sentence cards, then one chip per own list
+// (with its own edit button), then "Neue Liste".
 function renderSourceChips(){
   const el = document.getElementById('sourceChips');
   if(!el) return;
   el.innerHTML = '';
   const active = activeSources();
-  const chips = SOURCE_CHIPS.map(s => ({ id: s.id, label: s.chip }))
-    .concat(listsByAge().map(l => ({ id: l.id, label: l.name })));
-  for(const c of chips){
-    const on = active.includes(c.id);
-    el.appendChild(chipButton(c.label, on, () => {
-      const next = on ? active.filter(x => x !== c.id) : active.concat([c.id]);
-      vocab.sources = next;
-      saveVocab();
-      afterDeckChange();
-    }));
+  const toggle = (id, on) => () => {
+    vocab.sources = on ? active.filter(x => x !== id) : active.concat([id]);
+    saveVocab();
+    afterDeckChange();
+  };
+  for(const s of SOURCE_CHIPS){
+    const on = active.includes(s.id);
+    el.appendChild(chipButton(s.chip, on, toggle(s.id, on)));
   }
-  el.appendChild(chipButton('＋ Liste', null, () => {
+  for(const l of listsByAge()){
+    const on = active.includes(l.id);
+    const g = document.createElement('span');
+    g.className = 'chip-group';
+    g.appendChild(chipButton(l.name, on, toggle(l.id, on)));
+    const e = chipButton('', null, () => openEditor(l.id), 'edit');
+    e.innerHTML = ICON_PENCIL;
+    e.setAttribute('aria-label', 'Liste bearbeiten: ' + l.name);
+    g.appendChild(e);
+    el.appendChild(g);
+  }
+  const add = chipButton('', null, () => {
     const list = { id: newId('l'), name: 'Lektion ' + (vocab.lists.length + 1), created: Date.now(), items: [] };
     vocab.lists.push(list);
     vocab.sources = activeSources().concat([list.id]);
     saveVocab();
     openEditor(list.id);
-  }, 'add'));
-  if(vocab.lists.length){
-    el.appendChild(chipButton('bearbeiten', null, () => {
-      const l = newestActiveList() || listsByAge().pop();
-      openEditor(l.id);
-    }, 'add'));
-  }
+  }, 'add');
+  add.innerHTML = ICON_PLUS + '<span>Neue Liste</span>';
+  el.appendChild(add);
 }
 
 // Tag text for the seal stamp: HSK level for the bank, list name for own words.
@@ -2374,57 +2082,44 @@ function zeichenPromptHtml(it){
 }
 
 // Nothing to practise because of the selection, not because the work is done.
-// Says which half is missing (Wörter / Übungsart) or why the combination is
-// empty, and offers the one action that fixes it.
+// Says which half is missing or why the combination is empty, and offers the
+// one action that fixes it.
 function renderEmptyDeck(cardEl){
   const sources = activeSources();
-  const noModes = !enabledModes.length;
-  const noSources = !sources.length;
-  const detailsOpen = document.getElementById('detailsBtn').getAttribute('aria-expanded') === 'true';
   let title, text, action = null;
-
-  if(noModes && noSources){
-    title = 'Nichts ausgewählt.';
-    text = 'Wähl Wörter (HSK-Stufe, Sätze oder eine eigene Liste) und mindestens eine Übungsart.';
-  } else if(noSources){
-    title = 'Keine Wörter ausgewählt.';
+  if(!sources.length){
+    title = 'Keine Wörter gewählt';
     text = 'Wähl eine HSK-Stufe, Sätze oder eine eigene Liste.';
-  } else if(noModes){
-    title = 'Keine Übungsart ausgewählt.';
-    text = 'Wähl Hören, Übersetzen, Lesen, Lautschrift oder Zeichen.';
   } else {
-    // Both halves chosen, still no cards: empty own lists, or a combination
-    // that yields nothing (sentences have no Übersetzen/Zeichen cards).
+    // Empty own lists, or a combination that yields nothing (sentences have
+    // no Übersetzen/Zeichen cards).
     const lists = vocab.lists.filter(l => sources.includes(l.id));
     const onlyLists = lists.length === sources.length;
     const emptyList = lists.find(l => !l.items.length);
     if(onlyLists && emptyList){
-      title = lists.length > 1 ? 'Deine Listen sind noch leer.' : 'Deine Liste ist noch leer.';
+      title = lists.length > 1 ? 'Deine Listen sind leer' : 'Deine Liste ist leer';
       text = 'Füg ein paar Wörter hinzu, dann geht es los.';
       action = { label: 'Wörter hinzufügen', run: () => openEditor(emptyList.id) };
     } else {
-      title = 'Diese Auswahl ergibt keine Karten.';
+      title = 'Keine Karten';
       text = sources.every(x => x === 'sent')
-        ? 'Sätze gibt es nur zum Hören, Lesen und als Lautschrift — nicht zum Übersetzen oder als Zeichen.'
-        : 'Wähl eine andere Übungsart oder andere Wörter.';
+        ? 'Sätze gibt es zum Hören, Lesen und als Lautschrift.'
+        : 'Diese Übung passt nicht zu den gewählten Wörtern.';
     }
   }
-  if(!action && !detailsOpen){
-    action = { label: 'Auswahl öffnen', run: () => { setDetails(true); render(); window.scrollTo(0, 0); } };
-  }
+  if(!action) action = { label: 'Auswahl ändern', run: () => setDetails(true) };
 
   cardEl.innerHTML = `
     <div class="empty-state">
-      <div class="hanzi-big empty">空</div>
-      <p><b>${esc(title)}</b><br>${esc(text)}</p>
-      ${action ? '<button class="primary-btn" id="emptyActionBtn"></button>' : (detailsOpen ? '<p class="empty-hint">↑ oben auswählen</p>' : '')}
+      <div class="hanzi-big empty" aria-hidden="true">空</div>
+      <h2>${esc(title)}</h2>
+      <p>${esc(text)}</p>
+      <button class="btn primary" id="emptyActionBtn"></button>
     </div>
   `;
-  if(action){
-    const b = document.getElementById('emptyActionBtn');
-    b.textContent = action.label;
-    b.onclick = action.run;
-  }
+  const b = document.getElementById('emptyActionBtn');
+  b.textContent = action.label;
+  b.onclick = action.run;
   cells = [];
   undoOrder = [];
 }
@@ -2506,6 +2201,23 @@ function saveCardState(){
     else sessionStorage.removeItem(CARD_KEY);
   }catch(e){}
 }
+const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.2-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>';
+const ICON_SPEAKER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const ICON_SLOW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+
+// Autoplay only after the page has had a gesture: a blocked play() would
+// otherwise count as a failed relay and switch the server voice off.
+let userActivated = false;
+addEventListener('pointerdown', () => { userActivated = true; }, { capture: true, once: true });
+addEventListener('keydown', () => { userActivated = true; }, { capture: true, once: true });
+let autoPlayedKey = null;
+
+function speakCard(text, btn){
+  speak(text);
+  const b = btn || document.getElementById('playBtn');
+  if(b){ b.classList.add('playing'); setTimeout(() => b.classList.remove('playing'), 1400); }
+}
+
 function render(){
   stopWriters();
   renderStats();
@@ -2513,10 +2225,17 @@ function render(){
   renderModeChips();
   writeHash(false);
   saveCardState();
-  if(editing){ renderEditor(); return; }
   const cardEl = document.getElementById('card');
+  const actionsEl = document.getElementById('actions');
+  const bar = document.getElementById('sessionBar');
+  actionsEl.innerHTML = '';
+  if(editing){ bar.style.width = '0'; renderEditor(); return; }
   const card = currentCard();
   const item = card && card.item;
+  bar.style.width = queue.length ? Math.min(100, qIndex / queue.length * 100) + '%' : '100%';
+
+  // Replay the entrance animation per card.
+  cardEl.classList.remove('card'); void cardEl.offsetWidth; cardEl.classList.add('card');
 
   if(!item && !deckCards().length){
     renderEmptyDeck(cardEl);
@@ -2526,9 +2245,10 @@ function render(){
   if(!item){
     cardEl.innerHTML = `
       <div class="empty-state">
-        <div class="hanzi-big">完</div>
-        <p>Für jetzt fertig. Alle fälligen Karten wiederholt.</p>
-        <button class="primary-btn" id="extraBtn">Trotzdem weiterüben</button>
+        <div class="hanzi-big" aria-hidden="true">完</div>
+        <h2>Alles wiederholt</h2>
+        <p>Für jetzt ist nichts mehr fällig.</p>
+        <button class="btn" id="extraBtn">Trotzdem weiterüben</button>
       </div>
     `;
     document.getElementById('extraBtn').onclick = () => {
@@ -2544,52 +2264,52 @@ function render(){
 
   const mode = modeInfo(card.mode);
   const kindLabel = item.type === 'char' ? 'Zeichen' : item.type === 'word' ? 'Wort' : 'Satz';
-  const tagLabel = item.type === 'char'
-    ? `${itemTag(item)} · Zeichen`
-    : `${itemTag(item)} · ${kindLabel} · ${mode.tag}`;
+  const metaHtml = `<div class="meta"><span>${esc(itemTag(item))}</span><span aria-hidden="true">·</span><span>${kindLabel}</span></div>`;
 
   // What the card shows before the reveal. "listen" gives away nothing but the
   // audio; the others show one side and ask for the other. Audio stays
-  // available everywhere, deliberately — in de2hz it's a pronunciation hint
-  // (typing pinyin, it gives the answer away; also the learner's call),
-  // and using it is the learner's call.
+  // available everywhere, deliberately — in de2hz it's a pronunciation hint.
   const promptHtml =
-    card.mode === 'de2hz' ? `<div class="prompt-de">${esc(item.meaning)}</div>` :
-    card.mode === 'hz2de' ? `<div class="prompt-hz">${esc(item.hanzi)}</div>` :
-    card.mode === 'py2de' ? `<div class="prompt-py">${esc(item.pinyin)}</div>` :
-    card.mode === 'zeichen' ? zeichenPromptHtml(item) : '';
+    card.mode === 'de2hz' ? `<div class="prompt"><div class="prompt-de">${esc(item.meaning)}</div></div>` :
+    card.mode === 'hz2de' ? `<div class="prompt"><div class="prompt-hz">${esc(item.hanzi)}</div></div>` :
+    card.mode === 'py2de' ? `<div class="prompt"><div class="prompt-py">${esc(item.pinyin)}</div></div>` :
+    card.mode === 'zeichen' ? `<div class="prompt">${zeichenPromptHtml(item)}</div>` : '';
 
   const format = answerFormat(card.mode);
   const wantsWriting = format === 'canvas';
-  // Learn mode (opt-in via "erst lernen"): Zeichen show the strokes and get
-  // traced over their outline; other cards simply open revealed.
+  // Learn mode (opt-in): Zeichen show the strokes and get traced over their
+  // outline; other cards simply open revealed.
   const isLearning = learning === card.key;
   const study = format === 'stroke' && isLearning;
   const offerLearn = !progress[card.key] && !learnedNow.has(card.key) && !isLearning && !revealed;
-  const askLabel = study ? 'Schau dir die Strichfolge an, dann schreib nach.'
-    : card.mode === 'de2hz' && format === 'pinyin' ? 'Wie heißt das auf Chinesisch?'
-    : mode.ask;
-  // Übersetzen: the answer-form switch rides in the label line, no extra row.
+  const askLabel = study ? 'Schau zu, dann schreib nach.' : mode.ask;
+  // Übersetzen: the answer-form switch sits where the question is.
   const labelHtml = card.mode === 'de2hz'
-    ? `<div class="grid-label">${askLabel}${translateSwitchHtml()}</div>`
-    : `<div class="grid-label">${askLabel}</div>`;
+    ? `<div class="grid-label">${translateSwitchHtml()}</div>`
+    : '';
+
+  const hero = card.mode === 'listen';
+  const audioHtml = `
+    <div class="audio${hero ? ' hero' : ''}">
+      <button class="play-btn" id="playBtn" aria-label="Abspielen">${hero ? ICON_PLAY : ICON_SPEAKER}</button>
+      <button class="pill ${slowMode ? 'active' : ''}" id="rateBtn" aria-pressed="${slowMode}">${ICON_SLOW}<span>langsam</span></button>
+    </div>`;
 
   const pinyinHtml = `
     <div class="grid-input-wrap">
       ${labelHtml}
-      <textarea class="grid-paper" id="pinyinInput" rows="2"
+      <input class="type-in" id="pinyinInput" type="text" enterkeyhint="done"
         autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
-        placeholder="pinyin …"></textarea>
+        placeholder="Pinyin" aria-label="Pinyin eingeben">
     </div>
   `;
 
   const strokeHtml = `
     <div class="grid-input-wrap" id="strokeWrap">
-      <div class="grid-label">${askLabel}</div>
       <div class="hw-cell" id="hwCell"></div>
       <div class="write-bar">
         <span class="hw-status" id="hwStatus"></span>
-        <button class="write-tool" id="hwRestart">neu</button>
+        <button class="write-tool" id="hwRestart" aria-label="Neu anfangen">${ICON_RESTART}</button>
       </div>
     </div>
   `;
@@ -2597,24 +2317,18 @@ function render(){
   const answerAreaHtml = wantsWriting ? canvasAreaHtml(labelHtml)
     : format === 'stroke' ? strokeHtml
     : format === 'pinyin' ? pinyinHtml
-    : `<div class="prompt-hint">${mode.ask} Überleg dir die Antwort, dann aufdecken.</div>`;
+    : '';
 
   cardEl.innerHTML = `
-    <div class="tag">${esc(tagLabel)}</div>
-    ${promptHtml}
-    <div class="controls-row">
-      <button class="play-btn" id="playBtn" aria-label="Abspielen">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3z"/><path d="M16.5 12c0-1.77-.77-3.29-2-4.24v8.48c1.23-.95 2-2.47 2-4.24z"/></svg>
-      </button>
-      <button class="rate-toggle ${slowMode ? 'active' : ''}" id="rateBtn">langsam</button>
-      ${offerLearn ? '<button class="learn-btn" id="learnBtn">erst lernen</button>' : ''}
-    </div>
-
+    ${metaHtml}
+    <p class="ask">${esc(askLabel)}</p>
+    ${hero ? audioHtml : promptHtml + audioHtml}
     ${answerAreaHtml}
-
-    <button class="reveal-btn" id="revealBtn"${study ? ' style="display:none"' : ''}>Antwort zeigen</button>
-
     <div id="answerBox"></div>
+  `;
+  actionsEl.innerHTML = `
+    ${offerLearn ? '<button class="btn ghost" id="learnBtn">Erst lernen</button>' : ''}
+    <button class="btn primary" id="revealBtn"${study ? ' style="display:none"' : ''}>Aufdecken<kbd>␣</kbd></button>
   `;
 
   if(wantsWriting){
@@ -2624,18 +2338,24 @@ function render(){
     undoOrder = [];
   }
 
-  document.getElementById('playBtn').onclick = () => speak(item.hanzi);
+  document.getElementById('playBtn').onclick = (e) => speakCard(item.hanzi, e.currentTarget);
   document.getElementById('rateBtn').onclick = (e) => {
     slowMode = !slowMode;
-    e.target.classList.toggle('active', slowMode);
-    speak(item.hanzi);
+    e.currentTarget.classList.toggle('active', slowMode);
+    e.currentTarget.setAttribute('aria-pressed', slowMode);
+    speakCard(item.hanzi);
   };
-  document.getElementById('revealBtn').onclick = () => {
-    revealed = true;
-    saveCardState();
-    if(hw) hw.reveal();
-    showAnswer(card);
-  };
+  document.getElementById('revealBtn').onclick = () => revealCard(card);
+
+  const input = document.getElementById('pinyinInput');
+  if(input){
+    input.onkeydown = (e) => {
+      if(e.key === 'Enter' && !revealed){ e.preventDefault(); revealCard(card); }
+    };
+    // Focus the field on devices with a keyboard; on phones it would pop the
+    // keyboard up over the play button.
+    if(!revealed && matchMedia('(hover: hover) and (pointer: fine)').matches) setTimeout(() => input.focus(), 50);
+  }
 
   const learnBtn = document.getElementById('learnBtn');
   if(learnBtn) learnBtn.onclick = learnCard;
@@ -2645,7 +2365,25 @@ function render(){
 
   if(format === 'stroke') setupStroke(card, study);
   else if(revealed || isLearning) showAnswer(card);
+
+  // A new listening card plays by itself, once.
+  if(hero && !revealed && autoPlayedKey !== card.key + ':' + qIndex){
+    autoPlayedKey = card.key + ':' + qIndex;
+    if(userActivated) setTimeout(() => speakCard(item.hanzi), 150);
+  }
 }
+
+function revealCard(card){
+  if(revealed) return;
+  revealed = true;
+  saveCardState();
+  if(hw) hw.reveal();
+  showAnswer(card);
+}
+
+const ICON_UNDO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>';
+const ICON_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
+const ICON_RESTART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
 
 function canvasAreaHtml(labelHtml){
   return `
@@ -2658,8 +2396,8 @@ function canvasAreaHtml(labelHtml){
           <span class="write-pos" id="writePos"></span>
           <button class="write-tool" id="nextCharBtn" aria-label="Nächstes Zeichen">›</button>
         </span>
-        <button class="write-tool" id="undoBtn" aria-label="Letzten Strich zurücknehmen">↶</button>
-        <button class="write-tool" id="clearBtn" aria-label="Alles löschen">löschen</button>
+        <button class="write-tool" id="undoBtn" aria-label="Letzten Strich zurücknehmen">${ICON_UNDO}</button>
+        <button class="write-tool" id="clearBtn" aria-label="Alles löschen">${ICON_TRASH}</button>
       </div>
     </div>
   `;
@@ -2685,7 +2423,7 @@ let activeCell = 0;
 
 function drawGuides(ctx){
   ctx.save();
-  ctx.strokeStyle = 'rgba(185,195,207,0.9)';
+  ctx.strokeStyle = cssVar('--guide');
   ctx.lineWidth = 1.6;
   ctx.setLineDash([9, 9]);
   ctx.beginPath();
@@ -2704,7 +2442,9 @@ function sizeCell(cell){
   if(!rect.width) return false;
   const dpr = window.devicePixelRatio || 1;
   const px = Math.round(rect.width * dpr);
-  if(cell.canvas.width !== px){
+  // Both sides: a fresh canvas is 300×150, so a 300px cell matches in
+  // width alone and would keep half its height.
+  if(cell.canvas.width !== px || cell.canvas.height !== px){
     cell.canvas.width = px;
     cell.canvas.height = px;
   }
@@ -2718,8 +2458,7 @@ function redrawCell(cell){
   ctx.clearRect(0, 0, LOGICAL, LOGICAL);
   drawGuides(ctx);
   ctx.save();
-  ctx.strokeStyle = '#211f1a';
-  ctx.fillStyle = '#211f1a';
+  ctx.strokeStyle = ctx.fillStyle = cssVar('--ink');
   ctx.lineWidth = LOGICAL * 0.045;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -2794,7 +2533,7 @@ function showCell(i){
   activeCell = Math.max(0, Math.min(i, cells.length - 1));
   cells.forEach((c, n) => c.canvas.classList.toggle('is-hidden', n !== activeCell));
   const pos = document.getElementById('writePos');
-  if(pos) pos.innerHTML = 'Zeichen <b>' + (activeCell + 1) + '</b> / ' + cells.length;
+  if(pos) pos.textContent = (activeCell + 1) + ' / ' + cells.length;
   const prev = document.getElementById('prevCharBtn');
   const next = document.getElementById('nextCharBtn');
   if(prev) prev.disabled = activeCell === 0;
@@ -2859,12 +2598,27 @@ window.addEventListener('resize', () => {
   if(sizeCell(cell)) redrawCell(cell);
 });
 
-const GRADE_ROW_HTML = `
-  <div class="grade-row">
-    <button class="grade-btn again" id="gAgain">Nochmal</button>
-    <button class="grade-btn good" id="gGood">Gut</button>
-    <button class="grade-btn easy" id="gEasy">Einfach</button>
-  </div>`;
+// How long until a card comes back, for the grade buttons.
+function fmtInterval(ms){
+  const min = Math.round(ms / 60000);
+  if(min < 60) return min + ' Min';
+  const d = Math.round(ms / 86400000);
+  return d === 1 ? '1 Tag' : d + ' Tage';
+}
+function gradeRowHtml(card){
+  const box = (progress[card.key] && progress[card.key].box) || 0;
+  const iv = (b) => fmtInterval(INTERVAL_MS[Math.min(b, 5)]);
+  return `
+    <button class="btn grade-btn again" id="gAgain">Nochmal<small>${iv(1)}</small></button>
+    <button class="btn grade-btn good" id="gGood">Gut<small>${iv(box + 1)}</small></button>
+    <button class="btn grade-btn easy" id="gEasy">Einfach<small>${iv(box + 2)}</small></button>`;
+}
+// The bottom bar after the reveal: grades, or "Weiter" while learning.
+function setAnswerActions(card, study){
+  const el = document.getElementById('actions');
+  el.innerHTML = study ? '' : learning === card.key ? LEARN_NEXT_HTML : gradeRowHtml(card);
+  bindGrades();
+}
 
 function bindGrades(){
   const n = document.getElementById('learnNextBtn');
@@ -2876,19 +2630,31 @@ function bindGrades(){
   document.getElementById('gEasy').onclick = () => grade('easy');
 }
 
+// Typed pinyin against the answer, tones ignored (it is entered plain).
+function markTyped(item){
+  const input = document.getElementById('pinyinInput');
+  if(!input) return;
+  input.readOnly = true;
+  const typed = plainPinyin(input.value);
+  if(!typed) return;
+  const ok = typed === plainPinyin(item.pinyin || '');
+  input.style.borderBottomColor = ok ? 'var(--ok)' : 'var(--accent)';
+  input.style.color = ok ? 'var(--ok)' : 'var(--accent)';
+}
+
 function showAnswer(card, opts = {}){
   const item = card.item;
   const box = document.getElementById('answerBox');
   const revealBtn = document.getElementById('revealBtn');
+  const learnBtn = document.getElementById('learnBtn');
+  if(learnBtn) learnBtn.remove();
   if(revealBtn && !opts.study) revealBtn.style.display = 'none';
+  setAnswerActions(card, opts.study);
 
   // Zeichen: the cell above already shows the character, so the answer is
-  // just its reading and its breakdown — which takes the example sentence's
-  // place, keeping the card within one phone screen. In the study state the
-  // grade buttons wait until the character has been traced.
+  // just its reading and its breakdown.
   if(card.mode === 'zeichen'){
     const big = hw ? '' : `<p class="hanzi">${esc(item.hanzi)}</p>`;
-    // For a one-character word the prompt already said exactly this.
     const reading = countHanzi(item.word.hanzi) === 1 ? ''
       : [item.pinyin, item.meaning].filter(Boolean).map(esc).join(' · ');
     box.innerHTML = `
@@ -2896,22 +2662,23 @@ function showAnswer(card, opts = {}){
         ${big}
         ${reading ? `<p class="pinyin">${reading}</p>` : ''}
         ${charNoteHtml(item.char)}
-        ${opts.study ? '' : learning === card.key ? LEARN_NEXT_HTML : GRADE_ROW_HTML}
       </div>
     `;
-    bindGrades();
     return;
   }
 
-  // Beispielsatz nur bei Wörtern: bei Satzkarten wäre er redundant.
+  markTyped(item);
+  // The answer repeats the prompt (hanzi, pinyin or German) in full, so the
+  // prompt steps aside rather than showing the same line twice.
+  const promptEl = document.querySelector('#card .prompt');
+  if(promptEl) promptEl.style.display = 'none';
+  // Example sentence only on words: on sentence cards it would be redundant.
   const ex = item.type === 'word' ? EXAMPLES[item.id] : null;
   const exampleHtml = ex ? `
     <div class="example">
       <div class="example-head">
         <span class="example-label">Beispiel</span>
-        <button class="example-play" id="examplePlay" aria-label="Beispielsatz abspielen">
-          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 9v6h4l5 5V4L7 9H3z"/></svg>
-        </button>
+        <button class="example-play" id="examplePlay" aria-label="Beispielsatz abspielen">${ICON_SPEAKER}</button>
       </div>
       <p class="example-hz">${esc(ex.hanzi)}</p>
       <p class="example-py">${esc(ex.pinyin)}</p>
@@ -2919,29 +2686,32 @@ function showAnswer(card, opts = {}){
     </div>
   ` : '';
   // Each character of the answer is tappable and opens its breakdown inline.
-  // Untouched, it reads like plain text — the underline is the only hint.
   const hanziHtml = Array.from(item.hanzi)
-    .map(c => HANZI_RE.test(c) ? `<span class="zi" data-c="${esc(c)}">${esc(c)}</span>` : esc(c))
+    .map(c => HANZI_RE.test(c) ? `<span class="zi" data-c="${esc(c)}" role="button" tabindex="0" aria-label="Zeichen ${esc(c)} erklären">${esc(c)}</span>` : esc(c))
     .join('');
   box.innerHTML = `
     <div class="answer">
       <p class="hanzi" id="answerHanzi">${hanziHtml}</p>
-      <div id="ziPanel"></div>
       <p class="pinyin">${esc(item.pinyin)}</p>
       <p class="meaning">${esc(item.meaning)}</p>
+      <div id="ziPanel"></div>
       ${exampleHtml}
-      ${learning === card.key ? LEARN_NEXT_HTML : GRADE_ROW_HTML}
     </div>
   `;
   const exBtn = document.getElementById('examplePlay');
-  // Der Beispielsatz ist ein Satz, auch wenn die Karte ein Wort ist — daher
-  // Satztempo statt currentRate(), das sich am Kartentyp orientiert.
+  // The example is a sentence even on a word card: sentence rate.
   if(exBtn) exBtn.onclick = () => speak(ex.hanzi, slowMode ? RATE_SLOW : RATE_SENTENCE);
-  document.getElementById('answerHanzi').onclick = (e) => {
+  const hz = document.getElementById('answerHanzi');
+  hz.onclick = (e) => {
     const t = e.target.closest('.zi');
     if(t) toggleZiPanel(t);
   };
-  bindGrades();
+  hz.onkeydown = (e) => {
+    const t = e.target.closest('.zi');
+    if(t && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); toggleZiPanel(t); }
+  };
+  // Bring the answer into view above the sticky grade bar.
+  if(revealBtn && !opts.restore) requestAnimationFrame(() => box.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
 }
 
 // ---- Character breakdown ---------------------------------------------------
@@ -3105,13 +2875,17 @@ function closeZiPanel(){
 // runtime dependency besides Google Fonts. If either is unreachable the card
 // falls back to the freehand canvas, so a Zeichen card never dead-ends.
 const HW_DATA = 'https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/';
-const HW_COLORS = {
-  strokeColor: '#211f1a',
-  radicalColor: '#b3352a',   // the radical shows up in seal red
-  outlineColor: '#ddd6c6',
-  drawingColor: '#211f1a',
-  highlightColor: '#3d6a55',
-};
+// Colours follow the theme (light/dark), read from the CSS variables.
+function cssVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function hwColors(){
+  return {
+    strokeColor: cssVar('--ink'),
+    radicalColor: cssVar('--accent'),   // the radical stands out in the accent
+    outlineColor: cssVar('--hw-outline'),
+    drawingColor: cssVar('--ink'),
+    highlightColor: cssVar('--ok'),
+  };
+}
 function hwLoader(char, onLoad, onError){
   fetch(HW_DATA + encodeURIComponent(char) + '.json')
     .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
@@ -3121,7 +2895,7 @@ function makeWriter(el, char, size, opts){
   return HanziWriter.create(el, char, Object.assign({
     width: size, height: size, padding: Math.round(size * 0.05),
     renderer: 'svg', charDataLoader: hwLoader,
-  }, HW_COLORS, opts));
+  }, hwColors(), opts));
 }
 
 let hw = null; // { writer, reveal() } for the current Zeichen card
@@ -3154,12 +2928,14 @@ function setupStroke(card, study){
 
   const startQuiz = () => {
     setStatus('');
+    if(statusEl) statusEl.classList.remove('ok');
     writer.quiz({
       showHintAfterMisses: 3,
       onMistake: (d) => setStatus(d.totalMistakes === 1 ? '1 Fehler' : d.totalMistakes + ' Fehler'),
       onComplete: (d) => {
         if(!alive) return;
-        setStatus(d.totalMistakes === 0 ? 'Fehlerfrei!' : 'Fertig · ' + d.totalMistakes + ' Fehler');
+        setStatus(d.totalMistakes === 0 ? 'Fehlerfrei' : d.totalMistakes + (d.totalMistakes === 1 ? ' Fehler' : ' Fehler'));
+        if(statusEl) statusEl.classList.toggle('ok', d.totalMistakes === 0);
         revealed = true;
         saveCardState();
         showAnswer(card);
@@ -3210,7 +2986,7 @@ function setupStroke(card, study){
 function strokeFallback(card){
   const wrap = document.getElementById('strokeWrap');
   if(!wrap) return;
-  wrap.outerHTML = canvasAreaHtml('Strichfolge gerade nicht verfügbar (offline?) — schreib frei, dann aufdecken.');
+  wrap.outerHTML = canvasAreaHtml('<div class="grid-label">Strichfolge nicht verfügbar — frei schreiben.</div>');
   buildWriteGrid(card.item);
   const revealBtn = document.getElementById('revealBtn');
   if(revealBtn) revealBtn.style.display = '';
@@ -3699,7 +3475,7 @@ function renderWords(list){
   const el = document.getElementById('edWords');
   const count = document.getElementById('edCount');
   if(!el) return;
-  el.innerHTML = list.items.map(wordRow).join('') || '<li class="ed-empty">Noch leer.</li>';
+  el.innerHTML = list.items.slice().reverse().map(wordRow).join('') || '<li class="ed-empty">Noch keine Wörter.</li>';
   if(count) count.textContent = `${list.items.length} ${list.items.length === 1 ? 'Wort' : 'Wörter'}`;
 }
 
@@ -3789,33 +3565,37 @@ function renderEditor(){
   const options = listsByAge().map(l =>
     `<option value="${esc(l.id)}"${l.id === list.id ? ' selected' : ''}>${esc(l.name)}</option>`).join('');
   cardEl.innerHTML = `
-    <div class="tag">Meine Listen</div>
-    <div class="ed-top">
+    <div class="ed-head">
+      <button class="back-btn" id="edDone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Fertig</button>
+      <span style="flex:1"></span>
       ${vocab.lists.length > 1 ? `<select class="ed-select" id="edList" aria-label="Liste wählen">${options}</select>` : ''}
-      <input class="ed-name" id="edName" maxlength="40" value="${esc(list.name)}" aria-label="Name der Liste">
     </div>
-    <div class="grid-label" id="edCount"></div>
-    <ul class="ed-words" id="edWords"></ul>
+    <input class="ed-name" id="edName" maxlength="40" value="${esc(list.name)}" aria-label="Name der Liste">
+    <div class="ed-count" id="edCount"></div>
 
-    <div class="grid-label">Neue Wörter — eins pro Zeile, z. B. „你好 ni3 hao3 Hallo“ oder nur „nihao“. Text aus einem Foto der Vokabelliste einfügen geht auch.</div>
-    <textarea class="grid-paper ed-paste" id="edPaste" rows="2"
-      autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
-      placeholder="你好 nǐ hǎo Hallo"></textarea>
-    <ul class="ed-words ed-hints" id="edHints" aria-label="Schon bekannt"></ul>
-    <div class="write-bar"><button class="write-tool" id="edAddBox">＋ hinzufügen</button></div>
+    <div class="ed-add">
+      <textarea class="ed-paste" id="edPaste" rows="1" aria-label="Neue Wörter, eins pro Zeile"
+        autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"
+        placeholder="Wort hinzufügen — 你好, nihao oder Hallo"></textarea>
+      <div class="ed-add-bar"><button class="ed-add-btn" id="edAddBox">Hinzufügen</button></div>
+    </div>
+    <ul class="ed-words ed-hints" id="edHints" aria-label="Vorschläge"></ul>
+
+    <ul class="ed-words" id="edWords" style="margin-top:20px"></ul>
 
     <div class="ed-foot">
+      <p class="ed-credit">Wörterbuch: <a href="https://handedict.zydeo.net/" target="_blank" rel="noopener">HanDeDict</a>, CC BY-SA 2.0 DE</p>
       <button class="write-tool ed-danger" id="edDelete">Liste löschen</button>
-      <button class="primary-btn" id="edDone">Fertig</button>
     </div>
-    <p class="ed-credit">Vorschläge „externes Wörterbuch“: <a href="https://handedict.zydeo.net/" target="_blank" rel="noopener">HanDeDict</a>, CC BY-SA 2.0 DE — bitte prüfen.</p>
   `;
   renderWords(list);
 
   const pasteEl = document.getElementById('edPaste');
   pasteEl.value = draft;
   pasteEl.dataset.list = list.id;
-  pasteEl.oninput = () => { updateHints(); saveDraft(); };
+  const grow = () => { pasteEl.style.height = 'auto'; pasteEl.style.height = pasteEl.scrollHeight + 'px'; };
+  pasteEl.oninput = () => { grow(); updateHints(); saveDraft(); };
+  requestAnimationFrame(grow);
   document.getElementById('edAddBox').onclick = () => {
     takeBox(list);
     renderWords(list);
@@ -4033,27 +3813,50 @@ function numToMarks(s){
 
 // Disclosure for modes/boxes/totals. Collapsed by default; the choice sticks
 // per device, since it's a UI preference rather than progress.
-const DETAILS_KEY = 'tingxie-details';
+// The deck settings live in a sheet: opened from the header pill, closed by
+// the ×, the backdrop or Escape.
+let sheetReturnFocus = null;
 function setDetails(open){
   const panel = document.getElementById('details');
   const btn = document.getElementById('detailsBtn');
   if(!panel || !btn) return;
   panel.classList.toggle('is-hidden', !open);
+  document.getElementById('sheetBackdrop').classList.toggle('show', open);
   btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-  btn.textContent = open ? '▴' : '▾';
-  try{ localStorage.setItem(DETAILS_KEY, open ? '1' : '0'); }catch(e){}
+  if(open){
+    sheetReturnFocus = document.activeElement;
+    setTimeout(() => { const f = panel.querySelector('.mode-tile.on') || panel.querySelector('button'); if(f) f.focus({ preventScroll: true }); }, 50);
+  } else if(sheetReturnFocus && sheetReturnFocus.focus){
+    sheetReturnFocus.focus({ preventScroll: true });
+    sheetReturnFocus = null;
+  }
 }
-document.getElementById('detailsBtn').onclick = () => {
-  const open = document.getElementById('detailsBtn').getAttribute('aria-expanded') === 'true';
-  setDetails(!open);
-  // The empty-deck card's hint depends on whether the panel is open.
-  if(!editing && !currentCard() && !deckCards().length) render();
+function sheetOpen(){ return document.getElementById('detailsBtn').getAttribute('aria-expanded') === 'true'; }
+document.getElementById('detailsBtn').onclick = () => setDetails(!sheetOpen());
+document.getElementById('sheetClose').onclick = () => setDetails(false);
+document.getElementById('sheetBackdrop').onclick = () => setDetails(false);
+document.getElementById('brandBtn').onclick = () => {
+  setDetails(false);
+  if(editing){ const list = vocab.lists.find(l => l.id === editing); if(list) flushPending(list); closeEditor(); }
 };
 
+// Keyboard: space/enter reveal (or go on), 1–3 grade, P plays, L slows down.
+addEventListener('keydown', (e) => {
+  if(e.key === 'Escape' && sheetOpen()){ setDetails(false); return; }
+  if(editing || sheetOpen() || e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target;
+  if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+  if(t && t.tagName === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+  const click = (id) => { const b = document.getElementById(id); if(b && b.offsetParent){ e.preventDefault(); b.click(); return true; } return false; };
+  if(e.key === ' ' || e.key === 'Enter'){ click('revealBtn') || click('learnNextBtn') || click('extraBtn'); }
+  else if(e.key === '1') click('gAgain');
+  else if(e.key === '2') click('gGood');
+  else if(e.key === '3') click('gEasy');
+  else if(e.key === 'p' || e.key === 'P') click('playBtn');
+  else if(e.key === 'l' || e.key === 'L') click('rateBtn');
+});
+
 (async function init(){
-  let open = false;
-  try{ open = localStorage.getItem(DETAILS_KEY) === '1'; }catch(e){}
-  setDetails(open);
   loadWhoami();
   await Promise.all([loadProgress(), loadVocab()]);
   if(!isReload()) applyHashChoice();
