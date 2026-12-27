@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TingXie</title>
 <link rel="manifest" href="/manifest.webmanifest">
+<!-- No referrer on cross-origin requests: Google's TTS endpoint (the last
+     voice fallback) answers 404 to any request that carries one. -->
+<meta name="referrer" content="same-origin">
 <meta name="theme-color" content="#f1ede2">
 <meta name="application-name" content="TingXie">
 <!-- iOS ignores the manifest, so name and icon are set separately here. -->
