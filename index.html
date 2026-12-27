@@ -398,6 +398,10 @@
   .detail-stats b{ color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
   .sheet-foot{ margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-3); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .whoami{ overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .credits summary{ cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+  .credits[open]{ flex-basis: 100%; }
+  .credits ul{ margin: 4px 0 0; padding-left: 16px; line-height: 1.6; }
+  .credits a{ color: inherit; }
 
   /* ---- List editor ---------------------------------------------------- */
   .ed-head{ display: flex; align-items: center; gap: 8px; }
@@ -523,7 +527,16 @@
   <div class="boxes" id="boxes"></div>
   <div class="detail-stats" id="detailStats"></div>
   <div class="sheet-foot">
-    <span>Strichfolgen: Make Me a Hanzi · Hanzi Writer</span>
+    <details class="credits">
+      <summary>Quellen &amp; Lizenzen</summary>
+      <ul>
+      <li>Wörterbuch: <a href="https://handedict.zydeo.net/" target="_blank" rel="noopener">HanDeDict</a> · <a href="https://creativecommons.org/licenses/by-sa/2.0/de/" target="_blank" rel="noopener">CC BY-SA 2.0 DE</a> · bearbeitet</li>
+      <li>Zeichenerklärungen (automatisch): <a href="https://github.com/skishore/makemeahanzi" target="_blank" rel="noopener">Make Me a Hanzi</a> · <a href="https://www.gnu.org/licenses/lgpl-3.0.html" target="_blank" rel="noopener">LGPL-3.0</a> · bearbeitet, deutsche Bedeutungen aus HanDeDict</li>
+      <li>Strichfolgen: <a href="https://hanziwriter.org/" target="_blank" rel="noopener">Hanzi Writer</a> · <a href="https://github.com/chanind/hanzi-writer/blob/master/LICENSE" target="_blank" rel="noopener">MIT</a>; Strichdaten aus Make Me a Hanzi · <a href="https://cdn.jsdelivr.net/npm/hanzi-writer-data@2.0.1/ARPHICPL.TXT" target="_blank" rel="noopener">Arphic Public License</a></li>
+      <li>Schriften: Google Fonts · <a href="https://openfontlicense.org/" target="_blank" rel="noopener">SIL Open Font License</a></li>
+      <li>Abgeleitete Daten stehen unter denselben Lizenzen: <a href="https://github.com/brokkoli71/tingxie/blob/master/dict/LICENSE" target="_blank" rel="noopener">dict/LICENSE</a></li>
+      </ul>
+    </details>
     <span class="whoami" id="whoami"></span>
   </div>
 </section>
@@ -3587,7 +3600,7 @@ function renderEditor(){
     <ul class="ed-words" id="edWords" style="margin-top:20px"></ul>
 
     <div class="ed-foot">
-      <p class="ed-credit">Wörterbuch: <a href="https://handedict.zydeo.net/" target="_blank" rel="noopener">HanDeDict</a>, CC BY-SA 2.0 DE</p>
+      <p class="ed-credit">Wörterbuch: <a href="https://handedict.zydeo.net/" target="_blank" rel="noopener">HanDeDict</a>, <a href="https://creativecommons.org/licenses/by-sa/2.0/de/" target="_blank" rel="noopener">CC BY-SA 2.0 DE</a>, bearbeitet</p>
       <button class="write-tool ed-danger" id="edDelete">Liste löschen</button>
     </div>
   `;
